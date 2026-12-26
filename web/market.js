@@ -207,7 +207,7 @@ export function marketplace({api, explorer, account, run, connect, dialog, notic
   $('market-refresh').onclick = () => run(() => refresh());
   $('market-share').onclick = () => run(async () => {
     await navigator.clipboard.writeText(location.origin + '/#market/' + address);
-    notice('Copied the market link for another local Base Basics user.',true);
+    notice('Market link copied.',true);
   });
   $('market-change').onclick = () => {
     $('market-address').value = address;

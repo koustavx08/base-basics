@@ -207,7 +207,7 @@ export function governance({api, explorer, account, run, connect, dialog, notice
   $('dao-revoke').onclick = () => run(() => review('revoke'));
   $('dao-share').onclick = () => run(async () => {
     await navigator.clipboard.writeText(location.origin + '/' + url());
-    notice('Proposal link copied. Open it in another local Base Basics app.',true);
+    notice('Proposal link copied.',true);
   });
   $('dao-change').onclick = () => {
     $('dao-address').value = address;

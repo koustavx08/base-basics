@@ -1,5 +1,6 @@
 /target/
 /.playwright-cli/
+/.vercel/
 node_modules/
 .env
 .env.*

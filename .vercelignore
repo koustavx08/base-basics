@@ -1,0 +1,14 @@
+target/
+node_modules/
+.playwright-cli/
+scripts/
+tests/
+contracts/*.cjs
+.env*
+*.key
+*.pem
+*.pfx
+*.p12
+*.dpapi
+mirage-6-*.json
+*.md

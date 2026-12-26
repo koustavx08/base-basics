@@ -25,6 +25,6 @@ tokens after each advisory poll closes.
 
 ## Operating Context
 
-The starter assumes a local development environment and a browser wallet.
+The app runs locally or on Vercel with a browser wallet.
 It uses Base Sepolia for test ETH. The wallet keeps custody of the keys and
 asks for approval before signing.

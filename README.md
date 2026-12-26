@@ -1,6 +1,8 @@
 # Base Basics
 
-A local Rust dApp for practicing transfers and smart contracts on [Base Sepolia](https://docs.base.org/).
+[Open the hosted app](https://base-basics.vercel.app/)
+
+A Rust dApp for practicing transfers and smart contracts on [Base Sepolia](https://docs.base.org/).
 Axum serves the app and talks to the public testnet RPC. A small JavaScript module
 connects to your browser wallet. The wallet holds the keys and signs transactions.
 
@@ -16,6 +18,22 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000) in a browser with an
 [injected Ethereum wallet](https://eips.ethereum.org/EIPS/eip-1193) such as MetaMask.
 The server embeds the web files at compile time. Restart it after editing.
 No Node installation, API key, seed phrase or configuration file is needed to run the app.
+
+## Run on Vercel
+
+The [Vercel entry point](api/axum.rs) and the [local server](src/main.rs)
+use the same [Axum router](src/lib.rs). The application runs as one Rust
+function, including the embedded browser files. Only the contents of
+`public/` are available as separate static files. The server prepares
+unsigned transactions and never needs a signing key.
+
+From the project root, run `vercel deploy --prod` with the Vercel CLI.
+The [upload exclusions](.vercelignore) keep local signing scripts, test
+fixtures, environment files and build artifacts out of the deployment.
+Open the assigned HTTPS address to share links outside localhost.
+Connect the test wallet on that origin and open any existing contracts
+by address. Wallet permissions and saved contracts are specific to each
+origin. The examples below use the local server URL.
 
 ## Try a transfer
 
@@ -71,7 +89,7 @@ without requesting spending approvals. MBYT is a practice token for Base Sepolia
 
 1. Go to **Token → Governance** or [open MoonDAO](http://127.0.0.1:3000/#dao). Connect your test wallet and confirm the Moonbyte address before deploying. Anyone with the DAO address can read its proposals.
 2. Hold at least 1 unlocked MBYT to publish a question. Under **New proposal**, choose 5 minutes, 1 hour or 1 day. Questions are public and permanent. The limit is 96 UTF-8 bytes.
-3. Use **Copy link** to share a poll with another local app user. Select **For** or **Against** and enter the amount of MBYT to lock. Review the exact allowance first, then review and submit the vote. Approval alone casts no vote. You can revoke unused approval even after voting closes.
+3. Use **Copy link** to share a poll with another app user. Select **For** or **Against** and enter the amount of MBYT to lock. Review the exact allowance first, then review and submit the vote. Approval alone casts no vote. You can revoke unused approval even after voting closes.
 4. Use **Refresh proposals** for the latest totals. **Previous** and **Next** navigate between questions. After the deadline, return to each poll you voted on and select **Reclaim MBYT**. Each vote and reclaim costs test ETH for gas.
 
 [MoonDAO](contracts/MoonDAO.sol) records one public, final vote per wallet
@@ -131,7 +149,7 @@ address, so list only practice NFTs you are willing to part with.
 
 1. Connect your wallet. Verify the collection and currency addresses and select **Deploy market**, or open an existing market by address. Deployment leaves all NFTs in their wallets. Moonpool funding is optional and independent.
 2. Choose a planet you own. Enter a positive price in MBYT and select **Review listing**. Signing moves the selected NFT into escrow using an ERC-721 safe transfer with the price encoded in its data. The listing stays open until sold or canceled. Avoid direct transfers to the market because an ordinary transfer can strand the NFT.
-3. Use **Copy link** to open the same market in a second browser or share it with someone running the app locally. For a second wallet, use the **Moonbyte** link to mint from the correct contract. Both wallets need test ETH for gas.
+3. Use **Copy link** to open the same market in a second browser or share the hosted link with another user. For a second wallet, use the **Moonbyte** link to mint from the correct contract. Both wallets need test ETH for gas.
 4. As the buyer, select **Review purchase** and approve the exact MBYT price. After confirmation, review again to buy. If you decide against buying, use **Revoke approval**. A changed allowance must be reset before approving a new price.
 5. As the seller, use **Cancel listing** to retrieve an unsold NFT. If a purchase confirms first, the seller receives the full MBYT price and the buyer receives the NFT in one transaction. Check **Activity** for the result.
 
@@ -202,7 +220,7 @@ Disconnecting in the app leaves extension permissions unchanged.
 
 ## Explore the code
 
-- [src/main.rs](src/main.rs) serves the UI, reads the latest block, balance and transaction receipt from `https://sepolia.base.org`, and checks the network before returning an unsigned transfer.
+- [src/lib.rs](src/lib.rs) serves the UI, reads the latest block, balance and transaction receipt from `https://sepolia.base.org`, and checks the network before returning an unsigned transfer.
 - [src/history.rs](src/history.rs) reads the address index and maps transfers to the Activity list.
 - [contracts/Counter.sol](contracts/Counter.sol) defines the public count and emits an event for every increment. [src/counter.rs](src/counter.rs) prepares unsigned transactions and verifies the runtime code before reading or incrementing.
 - [src/transfer.rs](src/transfer.rs) validates addresses including [EIP-55](https://eips.ethereum.org/EIPS/eip-55) mixed-case checksums. It parses decimal ETH into integer wei, with 18 digits of fractional precision.
