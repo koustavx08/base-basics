@@ -87,3 +87,39 @@ pub async fn prepare(
     }
     Ok(Json(unsigned(&request)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sha3::{Digest, Keccak256};
+
+    #[test]
+    fn creation_has_no_destination_or_value() {
+        let tx = unsigned(&Request {
+            from: format!("0x{:040}", 1),
+            contract: None,
+        });
+        assert!(tx.get("to").is_none());
+        assert_eq!(tx["chainId"], "0x14a34");
+        assert_eq!(tx["value"], "0x0");
+        assert_eq!(tx["data"], CODE.creation);
+        assert!(CODE.creation.ends_with(&CODE.runtime[2..]));
+    }
+
+    #[test]
+    fn only_increment_can_be_prepared() {
+        for (method, selector) in [("count()", &CODE.count), ("increment()", &CODE.increment)] {
+            let digest = Keccak256::digest(method.as_bytes());
+            assert_eq!(&format!("0x{digest:x}")[..10], selector);
+        }
+        let contract = format!("0x{:040}", 2);
+        let tx = unsigned(&Request {
+            from: format!("0x{:040}", 1),
+            contract: Some(contract.clone()),
+        });
+        assert_eq!(tx["to"], contract);
+        assert_eq!(tx["data"], CODE.increment);
+        assert_eq!(tx["value"], "0x0");
+        assert!(serde_json::from_value::<Request>(json!({"from":contract,"data":"0xff"})).is_err());
+    }
+}
