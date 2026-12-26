@@ -117,6 +117,7 @@ async fn serve(port: u16) -> std::io::Result<()> {
             "/api/market/{market}/state/{account}",
             get(market::snapshot),
         )
+        .route("/api/market/{market}/events", get(history::market_events))
         .route(
             "/OrbitalMarket.sol",
             get(async || include_str!("../contracts/OrbitalMarket.sol")),

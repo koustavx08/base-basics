@@ -8,6 +8,12 @@ use sha3::{Digest, Keccak256};
 use std::sync::LazyLock;
 
 const INDEX: &str = "https://base-sepolia.blockscout.com/api/v2/addresses";
+static ORDER: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "0x{:x}",
+        Keccak256::digest(b"Order(address,address,uint8,uint256,uint128)")
+    )
+});
 static TRADE: LazyLock<String> = LazyLock::new(|| {
     format!(
         "0x{:x}",
@@ -117,6 +123,50 @@ pub async fn token_events(
 ) -> Result<Json<Vec<Value>>, Error> {
     crate::moonbyte::verify(&client, &contract).await?;
     logs(&client, &contract, &TRANSFER, token_transfer).await
+}
+
+fn order(log: &Value, market: &str) -> Option<Value> {
+    let hash = log["transaction_hash"].as_str()?;
+    let data = log["data"].as_str()?;
+    if !log["address"]["hash"]
+        .as_str()?
+        .eq_ignore_ascii_case(market)
+        || log["topics"][0] != *ORDER
+        || !hex_data(hash, 32)
+        || !hex_data(data, 96)
+    {
+        return None;
+    }
+    let account = |index: usize| {
+        let word = log["topics"][index].as_str()?;
+        let raw = word.strip_prefix("0x000000000000000000000000")?;
+        hex_data(word, 32).then(|| format!("0x{raw}"))
+    };
+    let word = |i: usize| u128::from_str_radix(&data[2 + i * 64..66 + i * 64], 16).ok();
+    let seller = account(1)?;
+    let buyer = account(2)?;
+    let id = word(1)?;
+    if !(1..=6).contains(&id) {
+        return None;
+    }
+    let (kind, from, to) = match word(0)? {
+        0 => ("marketList", seller.as_str(), market),
+        1 => ("marketCancel", seller.as_str(), market),
+        2 => ("marketBuy", buyer.as_str(), seller.as_str()),
+        _ => return None,
+    };
+    Some(
+        json!({"hash":hash,"kind":kind,"from":from,"to":to,"id":id,"price":format_eth(word(2)?),
+        "time":log["block_timestamp"].as_str()?,"status":"Confirmed"}),
+    )
+}
+
+pub async fn market_events(
+    State(client): State<Client>,
+    Path(market): Path<String>,
+) -> Result<Json<Vec<Value>>, Error> {
+    crate::market::verify(&client, &market).await?;
+    logs(&client, &market, &ORDER, order).await
 }
 
 fn trade(log: &Value, pool: &str) -> Option<Value> {
