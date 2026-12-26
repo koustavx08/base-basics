@@ -1,3 +1,4 @@
+mod counter;
 mod transfer;
 
 use axum::{
@@ -105,6 +106,12 @@ async fn serve(port: u16) -> std::io::Result<()> {
     let app = Router::new()
         .route("/api/block", get(block))
         .route("/api/balance/{account}", get(balance))
+        .route("/api/counter", post(counter::prepare))
+        .route("/api/counter/{contract}", get(counter::count))
+        .route(
+            "/Counter.sol",
+            get(async || include_str!("../contracts/Counter.sol")),
+        )
         .route("/api/receipt/{hash}", get(receipt))
         .route("/api/prepare", post(prepare))
         .with_state(client);
