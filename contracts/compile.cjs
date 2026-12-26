@@ -37,3 +37,4 @@ function compile(contract) {
   fs.writeFileSync(__dirname + '/' + contract + '.json', JSON.stringify(artifact, null, 2) + '\n');
 }
 compile('Counter');
+compile('Moonbyte');
