@@ -153,6 +153,15 @@ async fn serve(port: u16) -> std::io::Result<()> {
         .route("/api/balance/{account}", get(balance))
         .route("/api/history/{account}", get(history::recent))
         .route("/api/dao", post(dao::prepare))
+        .route(
+            "/dao.js",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/dao.js"),
+                )
+            }),
+        )
         .route("/api/dao/{dao}/state/{account}/{id}", get(dao::snapshot))
         .route("/api/dao/{dao}/events", get(history::dao_events))
         .route(

@@ -236,6 +236,66 @@
           </div>
         </form>
       </section>
+      <section id="dao" aria-label="Moonbyte governance" hidden>
+        <div class="label"><h2>MoonDAO</h2><a id="dao-currency" href="#moonbyte">Moonbyte</a></div>
+        <div id="dao-start">
+          <p>Let MBYT holders propose questions and vote. Each vote locks its tokens until the poll closes. Results are advisory.</p>
+          <form id="dao-create">
+            <label for="dao-token">Moonbyte contract</label>
+            <div class="field"><input id="dao-token" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
+            <button id="dao-deploy" class="primary">Connect wallet</button>
+          </form>
+          <form id="dao-open">
+            <label for="dao-address">Open an existing DAO</label>
+            <div class="field"><input id="dao-address" required placeholder="0x..." autocomplete="off" spellcheck="false"><button>Open</button></div>
+          </form>
+        </div>
+        <div id="dao-live" hidden>
+          <div class="dao-line">
+            <a id="dao-link" target="_blank" rel="noopener"></a>
+            <button id="dao-change">Change DAO</button>
+            <button id="dao-refresh" aria-label="Refresh proposals"><svg><use href="#refresh"/></svg></button>
+          </div>
+          <p id="dao-balance"></p>
+          <article id="proposal" hidden>
+            <div class="label"><span id="poll-number"></span><strong id="poll-state"></strong></div>
+            <h3 id="poll-title" dir="auto"></h3>
+            <div id="poll-bar" aria-hidden="true"><div></div></div>
+            <div id="poll-totals"><span>For <b id="poll-yes"></b></span><span>Against <b id="poll-no"></b></span></div>
+            <p><a id="poll-author" target="_blank" rel="noopener"></a> · <span id="poll-time"></span></p>
+            <div class="dao-line">
+              <button id="dao-share">Copy link</button>
+              <button id="dao-prev">Previous</button>
+              <button id="dao-next">Next</button>
+            </div>
+          </article>
+          <p id="vote-info" aria-live="polite"></p>
+          <button id="dao-connect" class="primary">Connect wallet</button>
+          <form id="dao-vote" hidden>
+            <div class="label"><label for="vote-amount">MBYT to lock</label>
+              <select id="vote-side" aria-label="Your vote"><option value="yes">For</option><option value="no">Against</option></select>
+            </div>
+            <div class="field"><input id="vote-amount" inputmode="decimal" required placeholder="0.00" autocomplete="off"><span>MBYT</span></div>
+            <button id="vote-review" class="primary">Review vote</button>
+          </form>
+          <button class="primary" id="dao-reclaim" hidden>Reclaim MBYT</button>
+          <button id="dao-revoke" hidden>Revoke MBYT approval</button>
+          <details id="dao-compose">
+            <summary>New proposal</summary>
+            <form id="dao-propose">
+              <label for="proposal-title">Public question</label>
+              <div class="field"><input id="proposal-title" required maxlength="96" placeholder="Should we launch a second collection?" autocomplete="off"></div>
+              <div class="label"><label for="proposal-duration">Voting period</label>
+                <select id="proposal-duration"><option value="300">5 minutes</option><option value="3600">1 hour</option><option value="86400">1 day</option></select>
+              </div>
+              <p>Hold at least 1 MBYT to propose. The question stays onchain.</p>
+              <button class="primary" id="proposal-review">Review proposal</button>
+            </form>
+          </details>
+        </div>
+        <div id="dao-result" class="dao-line" role="status"><span></span><a target="_blank" rel="noopener" hidden>Transaction <svg class="small"><use href="#up"/></svg></a></div>
+        <a href="/MoonDAO.sol" target="_blank" rel="noopener">Contract source <svg class="small"><use href="#up"/></svg></a>
+      </section>
       <section id="moonbyte" aria-label="Moonbyte token" hidden>
         <div class="coin-heading">
           <svg aria-hidden="true" viewBox="0 0 32 32" shape-rendering="crispEdges">
@@ -247,6 +307,7 @@
             <path fill="#fff" d="M21 7h1v3h3v1h-3v3h-1v-3h-3v-1h3zM25 14h2v2h-2z"/>
           </svg>
           <div><h2>Moonbyte</h2><small>MBYT · ERC-20</small></div>
+          <a id="dao-tab" href="#dao">Governance</a>
           <a href="/Moonbyte.sol" target="_blank" rel="noopener">Source <svg class="small"><use href="#up"/></svg></a>
         </div>
         <p id="token-intro">Launch your own token on Base Sepolia. Each address can mint 100 MBYT once. You’ll need test ETH for gas.</p>
