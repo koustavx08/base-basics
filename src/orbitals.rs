@@ -159,3 +159,33 @@ pub async fn metadata(
     let value = call(&client, &contract, &data).await?;
     Ok(Json(decode_uri(&value)?))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn six_slots_and_valid_ids() {
+        let mut data = format!("0x{:064x}", 42);
+        data.push_str(&"0".repeat(320));
+        let slots = decode_owners(&data).unwrap();
+        assert_eq!(slots[0], Some(format!("0x{:040x}", 42)));
+        assert_eq!(slots[5], None);
+        assert!(decode_owners(&data[..258]).is_err());
+        assert!(encode(&CODE.mint, 0).is_err());
+        assert!(encode(&CODE.mint, 7).is_err());
+        assert_eq!(
+            encode(&CODE.mint, 6).unwrap(),
+            format!("0xa0712d68{:064x}", 6)
+        );
+    }
+    #[test]
+    fn decodes_metadata_and_rejects_invalid_size() {
+        let uri = "data:application/json;base64,e30=";
+        let raw = uri.bytes().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(
+            decode_uri(&format!("0x{:064x}{:064x}{raw}", 32, uri.len())).unwrap(),
+            uri
+        );
+        assert!(decode_uri(&format!("0x{:064x}{:064x}{raw}", 32, usize::MAX)).is_err());
+    }
+}
