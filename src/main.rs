@@ -1,4 +1,5 @@
 mod counter;
+mod moonbyte;
 mod transfer;
 
 use axum::{
@@ -106,6 +107,15 @@ async fn serve(port: u16) -> std::io::Result<()> {
     let app = Router::new()
         .route("/api/block", get(block))
         .route("/api/balance/{account}", get(balance))
+        .route("/api/moonbyte", post(moonbyte::prepare))
+        .route(
+            "/api/moonbyte/{contract}/balance/{owner}",
+            get(moonbyte::balance),
+        )
+        .route(
+            "/Moonbyte.sol",
+            get(async || include_str!("../contracts/Moonbyte.sol")),
+        )
         .route("/api/counter", post(counter::prepare))
         .route("/api/counter/{contract}", get(counter::count))
         .route(
