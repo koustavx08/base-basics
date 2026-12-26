@@ -88,3 +88,63 @@ impl Transfer {
         }))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    const ACCOUNT: &str = "0x5aAeb6053F3E94C9b9A09f33669435E7Ef1BeAed";
+
+    #[test]
+    fn exact_amounts() {
+        assert_eq!(parse_eth(".000000000000000001"), Some(1));
+        assert_eq!(parse_eth("1.2"), Some(1_200_000_000_000_000_000));
+        for wei in [1, WEI, WEI + 1, u128::MAX] {
+            assert_eq!(parse_eth(&format_eth(wei)), Some(wei));
+        }
+        assert_eq!(format_eth(0), "0");
+    }
+
+    #[test]
+    fn invalid_amounts() {
+        for input in [
+            "",
+            ".",
+            "0",
+            "0.0",
+            "1.2.3",
+            "-1",
+            "+5",
+            "1e-3",
+            "0.0000000000000000001",
+            "999999999999999999999",
+        ] {
+            assert_eq!(parse_eth(input), None);
+        }
+    }
+
+    #[test]
+    fn checksum_and_length() {
+        assert!(address(ACCOUNT));
+        assert!(address(&ACCOUNT.to_ascii_lowercase()));
+        assert!(!address(&ACCOUNT.replace("5aA", "5AA")));
+        assert!(!address("0x1234"));
+        assert!(!address(&ACCOUNT.replace('5', "x")));
+    }
+
+    #[test]
+    fn pin_network_and_reject_burn() {
+        let mut transfer = Transfer {
+            from: ACCOUNT.into(),
+            to: ACCOUNT.into(),
+            amount: "0.01".into(),
+        };
+        assert_eq!(
+            transfer.unsigned().unwrap(),
+            json!({
+                "from": ACCOUNT, "to": ACCOUNT, "chainId": "0x14a34", "value": "0x2386f26fc10000"
+            })
+        );
+        transfer.to = format!("0x{:040}", 0);
+        assert!(transfer.unsigned().is_err());
+    }
+}
