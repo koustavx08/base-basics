@@ -8,6 +8,12 @@ use sha3::{Digest, Keccak256};
 use std::sync::LazyLock;
 
 const INDEX: &str = "https://base-sepolia.blockscout.com/api/v2/addresses";
+static TRADE: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "0x{:x}",
+        Keccak256::digest(b"Trade(address,uint8,uint256,uint256)")
+    )
+});
 static INCREMENTED: LazyLock<String> =
     LazyLock::new(|| format!("0x{:x}", Keccak256::digest(b"Incremented(address,uint256)")));
 static TRANSFER: LazyLock<String> = LazyLock::new(|| {
@@ -111,6 +117,56 @@ pub async fn token_events(
 ) -> Result<Json<Vec<Value>>, Error> {
     crate::moonbyte::verify(&client, &contract).await?;
     logs(&client, &contract, &TRANSFER, token_transfer).await
+}
+
+fn trade(log: &Value, pool: &str) -> Option<Value> {
+    let hash = log["transaction_hash"].as_str()?;
+    if !log["address"]["hash"].as_str()?.eq_ignore_ascii_case(pool) || !hex_data(hash, 32) {
+        return None;
+    }
+    let mut entry = trade_data(log, pool)?;
+    entry["hash"] = json!(hash);
+    entry["time"] = json!(log["block_timestamp"].as_str()?);
+    Some(entry)
+}
+
+pub fn receipt_trade(receipt: &Value) -> Option<Value> {
+    receipt["logs"]
+        .as_array()?
+        .iter()
+        .find_map(|log| trade_data(log, log["address"].as_str()?))
+}
+
+fn trade_data(log: &Value, pool: &str) -> Option<Value> {
+    let caller = log["topics"][1].as_str()?;
+    let data = log["data"].as_str()?;
+    if !hex_data(pool, 20)
+        || log["topics"][0] != *TRADE
+        || !hex_data(caller, 32)
+        || !hex_data(data, 96)
+    {
+        return None;
+    }
+    let word = |i: usize| u128::from_str_radix(&data[2 + i * 64..66 + i * 64], 16).ok();
+    let kind = match word(0)? {
+        0 => "fund",
+        1 => "buy",
+        2 => "sell",
+        3 => "withdraw",
+        _ => return None,
+    };
+    Some(
+        json!({"from":format!("0x{}",&caller[26..]),"to":pool,"kind":kind,
+        "eth":format_eth(word(1)?),"tokens":format_eth(word(2)?),"status":"Confirmed"}),
+    )
+}
+
+pub async fn pool_events(
+    State(client): State<Client>,
+    Path(pool): Path<String>,
+) -> Result<Json<Vec<Value>>, Error> {
+    crate::pool::verify(&client, &pool).await?;
+    logs(&client, &pool, &TRADE, trade).await
 }
 
 async fn logs(

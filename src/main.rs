@@ -81,7 +81,7 @@ async fn receipt(
         _ => return Err(OFFLINE),
     };
     Ok(Json(
-        json!({ "status": status, "contract": result["contractAddress"] }),
+        json!({ "status": status, "contract": result["contractAddress"], "trade":history::receipt_trade(&result) }),
     ))
 }
 
@@ -123,6 +123,7 @@ async fn serve(port: u16) -> std::io::Result<()> {
         )
         .route("/api/pool", post(pool::prepare))
         .route("/api/pool/{pool}/state/{owner}", get(pool::snapshot))
+        .route("/api/pool/{pool}/events", get(history::pool_events))
         .route(
             "/Moonpool.sol",
             get(async || include_str!("../contracts/Moonpool.sol")),
