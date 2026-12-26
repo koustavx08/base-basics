@@ -121,3 +121,63 @@ address, so list only practice NFTs you are willing to part with.
 [The Rust server](src/market.rs) verifies all three contracts before preparing
 an order. Activity reads order events from the open market and recent deployments
 and combines matching payment and NFT transfers into one sale.
+
+### Local test buyer
+
+The optional Windows scripts in `scripts/` are separate from the Rust server.
+The automated Mirage #6 purchase used the Base Sepolia buyer
+`0xa6312bd0Af6fA16E8c074332Fa972Dc0dBe4Bc47`. This wallet is local to the
+Windows user profile. It is separate from MetaMask. Keep the files under
+`%LOCALAPPDATA%\BaseBasics` and the original Windows profile. Windows DPAPI
+protects the key at rest. Programs running as that user can use the key.
+Keep real funds out of this practice account.
+
+With the server running, these commands inspect the completed purchase.
+
+```sh
+npm install --prefix target/buyer --ignore-scripts --no-save ethers@6.16.0
+node scripts/buy-mirage.cjs
+```
+
+The optional `--buy` flag was used for the original one-time order. The script
+pins the buyer, seller, network, contracts, planet, and 10 MBYT price. It keeps a
+local transaction journal and checks for an existing purchase before submitting.
+It does not schedule purchases or request additional faucet funds.
+
+## View activity without signing
+
+Open **Activity**, enter a public address and select **View**. Bookmark the resulting
+`/#activity/0x...` link to reopen it in read-only mode. When connected, Activity
+shows the authorized account. Disconnect to look up a different address.
+
+Activity displays nonzero native ETH transfers, matching counter deployments and
+calls with the `increment()` selector from the first page of the address's
+[Blockscout transactions](https://base-sepolia.blockscout.com/). Other contracts
+can use the same selector. Activity also matches the viewed account against
+the first page of increment events for up to three counters, starting with
+the open counter and then recent deployments. Direct calls with a matching
+event appear once. Moonbyte mint and transfer history comes from the first page
+of Transfer logs for up to three selected or recently deployed Moonbyte contracts.
+When a Moonpool trade is indexed, Activity combines the swap and its underlying
+transfers into one row. The same three-contract limit applies to pools.
+Approvals are shown in the current session. Check BaseScan for older approvals.
+The active tab refreshes every 30 seconds.
+New submissions appear immediately and use node receipts while the page stays open.
+On reload, recently submitted transfers can take a moment to appear in the index.
+
+## Wallet error 4100
+
+If MetaMask denies `eth_sendTransaction` before showing a confirmation, choose
+**Renew wallet access** under the error, or click your connected address and
+choose **Renew wallet access**. The app switches to Base Sepolia and calls
+[`wallet_requestPermissions`](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/wallet_requestPermissions/)
+for account access only. Approve the intended account and check Activity before
+starting a fresh transaction. See [MetaMask issue 47773](https://github.com/MetaMask/metamask-extension/issues/47773)
+for a reported cause when a network was added after connecting.
+
+The extension denied permission for the method shown in the message. Unlock the
+wallet and check site permissions for the exact URL in your address bar.
+`localhost` and `127.0.0.1` are different sites. Allow the intended account
+and Base Sepolia, then reconnect using the correct extension. If this happened
+during a send, check the wallet and explorer before submitting again.
+Disconnecting in the app leaves extension permissions unchanged.
