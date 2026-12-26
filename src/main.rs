@@ -129,6 +129,10 @@ async fn serve(port: u16) -> std::io::Result<()> {
         )
         .route("/api/orbitals", post(orbitals::prepare))
         .route("/api/orbitals/{contract}", get(orbitals::collection))
+        .route(
+            "/api/orbitals/{contract}/events",
+            get(history::orbital_events),
+        )
         .route("/api/orbitals/{contract}/{id}", get(orbitals::metadata))
         .route(
             "/api/previews",
@@ -144,6 +148,10 @@ async fn serve(port: u16) -> std::io::Result<()> {
             get(async || include_str!("../contracts/Orbitals.sol")),
         )
         .route("/api/moonbyte", post(moonbyte::prepare))
+        .route(
+            "/api/moonbyte/{contract}/events",
+            get(history::token_events),
+        )
         .route(
             "/api/moonbyte/{contract}/balance/{owner}",
             get(moonbyte::balance),

@@ -10,6 +10,12 @@ use std::sync::LazyLock;
 const INDEX: &str = "https://base-sepolia.blockscout.com/api/v2/addresses";
 static INCREMENTED: LazyLock<String> =
     LazyLock::new(|| format!("0x{:x}", Keccak256::digest(b"Incremented(address,uint256)")));
+static TRANSFER: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "0x{:x}",
+        Keccak256::digest(b"Transfer(address,address,uint256)")
+    )
+});
 const UNAVAILABLE: Error = (
     StatusCode::BAD_GATEWAY,
     "History is unavailable. Retry or check BaseScan.",
@@ -47,6 +53,64 @@ pub async fn events(
 ) -> Result<Json<Vec<Value>>, Error> {
     crate::counter::verify(&client, &contract).await?;
     logs(&client, &contract, &INCREMENTED, increment).await
+}
+
+fn token_transfer(log: &Value, contract: &str) -> Option<Value> {
+    asset_event(log, contract, false)
+}
+
+fn orbital_transfer(log: &Value, contract: &str) -> Option<Value> {
+    asset_event(log, contract, true)
+}
+
+fn asset_event(log: &Value, contract: &str, nft: bool) -> Option<Value> {
+    let hash = log["transaction_hash"].as_str()?;
+    // ERC-721 indexes the token ID. ERC-20 puts the amount in the data field.
+    let value = if nft { &log["topics"][3] } else { &log["data"] };
+    if !log["address"]["hash"]
+        .as_str()?
+        .eq_ignore_ascii_case(contract)
+        || log["topics"][0] != *TRANSFER
+        || !hex_data(hash, 32)
+        || !hex_data(value.as_str()?, 32)
+    {
+        return None;
+    }
+    let account = |index: usize| {
+        let word = log["topics"][index].as_str()?;
+        let raw = word.strip_prefix("0x000000000000000000000000")?;
+        hex_data(word, 32).then(|| format!("0x{raw}"))
+    };
+    let from = account(1)?;
+    let to = account(2)?;
+    let mint = from == "0x0000000000000000000000000000000000000000";
+    let amount = crate::quantity(value).ok()?;
+    if nft && !(1..=6).contains(&amount) {
+        return None;
+    }
+    Some(json!({
+        "hash":hash, "from":if mint { &to } else { &from }, "to":to, "token":contract,
+        "kind":if mint {"mint"} else {"tokenTransfer"}, "status":"Confirmed",
+        "amount":if nft {amount.to_string()} else {format_eth(amount)},
+        "nft":nft,
+        "time":log["block_timestamp"].as_str()?
+    }))
+}
+
+pub async fn orbital_events(
+    State(client): State<Client>,
+    Path(contract): Path<String>,
+) -> Result<Json<Vec<Value>>, Error> {
+    crate::orbitals::verify(&client, &contract).await?;
+    logs(&client, &contract, &TRANSFER, orbital_transfer).await
+}
+
+pub async fn token_events(
+    State(client): State<Client>,
+    Path(contract): Path<String>,
+) -> Result<Json<Vec<Value>>, Error> {
+    crate::moonbyte::verify(&client, &contract).await?;
+    logs(&client, &contract, &TRANSFER, token_transfer).await
 }
 
 async fn logs(
