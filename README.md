@@ -67,6 +67,24 @@ under the [MIT license](contracts/OpenZeppelin-LICENSE). Standard ERC-20 allowan
 are available on the contract. The Token tab sends directly from the connected account
 without requesting spending approvals. MBYT is a practice token for Base Sepolia.
 
+## Run a MoonDAO vote
+
+1. Go to **Token → Governance** or [open MoonDAO](http://127.0.0.1:3000/#dao). Connect your test wallet and confirm the Moonbyte address before deploying. Anyone with the DAO address can read its proposals.
+2. Hold at least 1 unlocked MBYT to publish a question. Under **New proposal**, choose 5 minutes, 1 hour or 1 day. Questions are public and permanent. The limit is 96 UTF-8 bytes.
+3. Use **Copy link** to share a poll with another local app user. Select **For** or **Against** and enter the amount of MBYT to lock. Review the exact allowance first, then review and submit the vote. Approval alone casts no vote. You can revoke unused approval even after voting closes.
+4. Use **Refresh proposals** for the latest totals. **Previous** and **Next** navigate between questions. After the deadline, return to each poll you voted on and select **Reclaim MBYT**. Each vote and reclaim costs test ETH for gas.
+
+[MoonDAO](contracts/MoonDAO.sol) records one public, final vote per wallet
+per proposal. Its weight equals the MBYT locked. The contract returns the
+tokens only after voting closes, without changing the historical totals. Use
+the voting form to lock tokens. Sending MBYT directly to the contract gives
+no voting rights or refund.
+
+Proposals pass when **For** has more weight than **Against**. Ties and polls
+with no votes do not pass. There is no quorum, treasury or automatic execution.
+Each fresh address can mint 100 MBYT, so this unaudited testnet exercise cannot
+establish one vote per person.
+
 ## Mint an Orbitals NFT
 
 1. Open [NFTs](http://127.0.0.1:3000/#orbitals) and connect your test wallet.
@@ -196,7 +214,8 @@ The public RPC receives the addresses and hashes you look up. Blockscout receive
 ## Rebuild the contracts (optional)
 
 The app embeds [Counter.json](contracts/Counter.json), [Moonbyte.json](contracts/Moonbyte.json)
-[Orbitals.json](contracts/Orbitals.json), [Moonpool.json](contracts/Moonpool.json)
+[Orbitals.json](contracts/Orbitals.json), [Moonpool.json](contracts/Moonpool.json),
+[MoonDAO.json](contracts/MoonDAO.json)
 and [OrbitalMarket.json](contracts/OrbitalMarket.json).
 After editing the Solidity source, regenerate the artifacts and restart the
 Rust server. The compiler is pinned to Solidity 0.8.30.
@@ -250,5 +269,8 @@ The UI retains Base Sepolia labels for this test.
 Use a fresh browser session with `tests/market.js` on the same local test server
 to check two wallets, escrow, cancellation, stale prices, allowance resets,
 payment, NFT ownership and both sides of a sale in Activity.
+Run `tests/dao.js` in a separate fresh browser session against the local test
+server to exercise two voters, closed polls, token recovery, duplicate vote
+rejection and proposal navigation. This test advances the local Anvil clock.
 Stop both test processes when finished.
 Never fund these disposable accounts on public networks.

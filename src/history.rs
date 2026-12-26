@@ -391,6 +391,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn decodes_vote_from_receipt_and_index() {
+        let dao = format!("0x{:040x}", 12);
+        let mut log = json!({"address":dao,
+            "topics":["0x4a4bb650e2d1d75d03da137643f1f159343f45ae1650f3eb599f6a74cca84dce",
+                format!("0x{:064x}",3)],
+            "data":format!("0x{:064x}{:064x}{:064x}",1,1,0xad78ebc5ac620000_u64)});
+        let vote = receipt_participation(&json!({"logs":[log]})).unwrap();
+        assert_eq!(vote["kind"], "daoFor");
+        assert_eq!(vote["weight"], "12.5");
+        log["address"] = json!({"hash":dao});
+        log["transaction_hash"] = json!(format!("0x{:064x}", 44));
+        log["block_timestamp"] = json!("2026-12-26T00:00:00Z");
+        assert_eq!(ballot(&log, &dao).unwrap()["id"], 1);
+        log["data"] = json!("0x");
+        assert!(ballot(&log, &dao).is_none());
+    }
+
+    #[test]
     fn market_order_links_buyer_and_seller() {
         let market = format!("0x{:040x}", 78);
         let mut log = json!({"address":{"hash":market},"transaction_hash":format!("0x{:064x}",44),

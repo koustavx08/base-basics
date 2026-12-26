@@ -20,6 +20,8 @@ Deploy a Moonpool exchange, fund it with test ETH and MBYT, swap in either
 direction and withdraw the remaining reserves.
 Trade Orbitals for MBYT through a fixed-price marketplace and inspect the
 buyer and seller records in Activity.
+Use MoonDAO to propose questions, lock Moonbyte voting weight and reclaim
+tokens after each advisory poll closes.
 
 ## Operating Context
 
