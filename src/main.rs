@@ -1,11 +1,12 @@
 mod counter;
 mod moonbyte;
+mod orbitals;
 mod transfer;
 
 use axum::{
     Json, Router,
     extract::{Path, State},
-    http::StatusCode,
+    http::{StatusCode, header::CONTENT_TYPE},
     routing::{get, post},
 };
 use reqwest::Client;
@@ -107,6 +108,22 @@ async fn serve(port: u16) -> std::io::Result<()> {
     let app = Router::new()
         .route("/api/block", get(block))
         .route("/api/balance/{account}", get(balance))
+        .route("/api/orbitals", post(orbitals::prepare))
+        .route("/api/orbitals/{contract}", get(orbitals::collection))
+        .route("/api/orbitals/{contract}/{id}", get(orbitals::metadata))
+        .route(
+            "/api/previews",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "application/json")],
+                    include_str!("../contracts/previews.json"),
+                )
+            }),
+        )
+        .route(
+            "/Orbitals.sol",
+            get(async || include_str!("../contracts/Orbitals.sol")),
+        )
         .route("/api/moonbyte", post(moonbyte::prepare))
         .route(
             "/api/moonbyte/{contract}/balance/{owner}",
