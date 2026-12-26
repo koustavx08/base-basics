@@ -322,3 +322,118 @@ pub async fn recent(
             .collect(),
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn market_order_links_buyer_and_seller() {
+        let market = format!("0x{:040x}", 78);
+        let mut log = json!({"address":{"hash":market},"transaction_hash":format!("0x{:064x}",44),
+            "block_timestamp":"2026-12-26T00:00:00Z",
+            "topics":["0xa17c02453b781e35385ddbcee6c9bacb5db1bfe9e7653f335c52653ec1c5dded",
+                format!("0x{:064x}",1),format!("0x{:064x}",2)],
+            "data":format!("0x{:064x}{:064x}{:064x}",2,6,0x62e115c008a88000_u64)});
+        let sale = order(&log, &market).unwrap();
+        assert_eq!(sale["from"], format!("0x{:040x}", 2));
+        assert_eq!(sale["to"], format!("0x{:040x}", 1));
+        assert_eq!(sale["price"], "7.125");
+        assert_eq!(sale["id"], 6);
+        log["data"] = json!(format!("0x{:064x}{:064x}{:064x}", 2, 7, 1));
+        assert!(order(&log, &market).is_none());
+    }
+
+    #[test]
+    fn trade_amounts_match_the_receipt_and_index() {
+        let pool = format!("0x{:040x}", 22);
+        let mut log = json!({"address":pool, "topics":[TRADE.as_str(),format!("0x{:064x}",3)],
+            "data":format!("0x{:064x}{:064x}{:064x}", 2, 1, 10u128.pow(18))});
+        let event = receipt_trade(&json!({"logs":[log]})).unwrap();
+        assert_eq!(event["eth"], "0.000000000000000001");
+        assert_eq!(event["tokens"], "1");
+        assert_eq!(event["kind"], "sell");
+        log["address"] = json!({"hash":pool});
+        log["block_timestamp"] = json!("2026-12-26T00:00:00Z");
+        log["transaction_hash"] = json!(format!("0x{:064x}", 44));
+        assert_eq!(trade(&log, &pool).unwrap()["eth"], event["eth"]);
+        assert!(trade(&log, &format!("0x{:040x}", 23)).is_none());
+        log["data"] = json!("0x");
+        assert!(trade(&log, &pool).is_none());
+    }
+
+    #[test]
+    fn separates_mints_from_transfers() {
+        let token = format!("0x{:040x}", 55);
+        let mut log = json!({"address":{"hash":token}, "transaction_hash":format!("0x{:064x}",44),
+            "block_timestamp":"2026-12-26T00:00:00Z","data":format!("0x{:064x}",100_000_000_000_000_000_000u128),
+            "topics":[TRANSFER.as_str(),format!("0x{:064x}",0),format!("0x{:064x}",3)]});
+        let mint = token_transfer(&log, &token).unwrap();
+        assert_eq!(mint["amount"], "100");
+        assert_eq!(mint["kind"], "mint");
+        log["topics"][1] = json!(format!("0x{:064x}", 7));
+        let tx = token_transfer(&log, &token).unwrap();
+        assert_eq!(tx["kind"], "tokenTransfer");
+        assert_ne!(tx["from"], tx["to"]);
+        log["data"] = json!("0x");
+        log["topics"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(format!("0x{:064x}", 6)));
+        assert_eq!(orbital_transfer(&log, &token).unwrap()["amount"], "6");
+        assert!(token_transfer(&log, &token).is_none());
+    }
+
+    #[test]
+    fn decodes_caller_and_count_only_from_the_expected_event() {
+        let contract = format!("0x{}", "a".repeat(40));
+        let mut log = json!({
+            "address":{"hash":contract}, "transaction_hash":format!("0x{}", "f".repeat(64)),
+            "topics":[INCREMENTED.as_str(),format!("0x{:064x}", 0x123)],
+            "data":format!("0x{:064x}", 42), "block_number":99,
+            "block_timestamp":"2026-12-26T00:00:00Z"
+        });
+        let event = increment(&log, &contract).unwrap();
+        assert_eq!(event["from"], format!("0x{:040x}", 0x123));
+        assert_eq!(event["count"], "42");
+        assert!(increment(&log, &format!("0x{}", "b".repeat(40))).is_none());
+        log["topics"][0] = json!("0xdead");
+        assert!(increment(&log, &contract).is_none());
+        log["topics"][0] = json!(INCREMENTED.as_str());
+        log["topics"][1] = json!("0x123");
+        assert!(increment(&log, &contract).is_none());
+    }
+
+    #[test]
+    fn includes_deployment_and_increment_with_zero_value() {
+        let owner = format!("0x{}", "a".repeat(40));
+        let contract = format!("0x{}", "b".repeat(40));
+        let mut tx = json!({"from":{"hash":owner}, "created_contract":{"hash":contract},
+          "raw_input": CODE.creation, "hash":format!("0x{}", "f".repeat(64)), "value":"0","status":"ok"});
+        assert_eq!(transfer(&tx, &owner).unwrap()["kind"], "deploy");
+        tx["to"] = json!({"hash":contract});
+        tx["raw_input"] = json!(CODE.increment);
+        assert_eq!(transfer(&tx, &owner).unwrap()["kind"], "increment");
+    }
+
+    #[test]
+    fn selects_native_transfers_in_both_directions() {
+        let from = format!("0x{}", "a".repeat(40));
+        let to = format!("0x{}", "B".repeat(40));
+        let mut tx = json!({
+            "from":{"hash":from}, "to":{"hash":to}, "hash":format!("0x{}", "f".repeat(64)),
+            "status":"ok", "value":"500000000000000"
+        });
+        let received = transfer(&tx, &to.to_ascii_lowercase()).unwrap();
+        assert_eq!(received["amount"], "0.0005");
+        assert_eq!(received["status"], "Confirmed");
+        assert!(transfer(&tx, &format!("0x{}", "c".repeat(40))).is_none());
+        tx["status"] = json!("error");
+        assert_eq!(transfer(&tx, &from).unwrap()["status"], "Failed");
+        tx["value"] = json!("0");
+        assert!(transfer(&tx, &to).is_none());
+        tx["value"] = json!("1");
+        tx["to"] = Value::Null;
+        assert!(transfer(&tx, &from).is_none());
+    }
+}
