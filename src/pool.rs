@@ -272,3 +272,34 @@ pub async fn prepare(
     result["tx"] = tx;
     Ok(Json(result))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn exact_allowance_and_slippage() {
+        let pool = format!("0x{:040x}", 42);
+        assert_eq!(
+            approval(&pool, 100).unwrap(),
+            format!("0x095ea7b3{:064x}{:064x}", 42, 100)
+        );
+        assert_eq!(minimum(1), 1);
+        assert_eq!(minimum(10_000), 9950);
+        assert_eq!(minimum(201), 200);
+    }
+    #[test]
+    fn decode_state_and_reject_bad_calldata() {
+        let raw = format!(
+            "0x{:064x}{:064x}{:064x}{:064x}{:064x}{:064x}{:064x}",
+            1, 2, 3, 4, 5, 6, 7
+        );
+        let state = Reserves::decode(&raw).unwrap();
+        assert_eq!(state.eth, 3);
+        assert_eq!(state.allowance, 6);
+        assert!(Reserves::decode("0x10").is_err());
+        assert!(
+            serde_json::from_value::<Request>(json!({"action":"approve","pool":"0x","from":"0x"}))
+                .is_err()
+        );
+    }
+}
