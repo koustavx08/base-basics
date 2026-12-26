@@ -1,12 +1,15 @@
+mod transfer;
+
 use axum::{
     Json, Router,
-    extract::State,
+    extract::{Path, State},
     http::StatusCode,
-    routing::get,
+    routing::{get, post},
 };
 use reqwest::Client;
 use serde_json::{Value, json};
 use std::time::Duration;
+use transfer::{CHAIN, Transfer, address, format_eth, hex_data};
 
 #[cfg(not(test))]
 const RPC: &str = "https://sepolia.base.org";
@@ -46,6 +49,30 @@ async fn block(State(client): State<Client>) -> Result<Json<Value>, Error> {
     Ok(Json(json!({ "number": quantity(&height)? })))
 }
 
+async fn balance(
+    State(client): State<Client>,
+    Path(account): Path<String>,
+) -> Result<Json<Value>, Error> {
+    if !address(&account) {
+        return Err((StatusCode::BAD_REQUEST, "Invalid wallet address."));
+    }
+    let result = read(&client, "eth_getBalance", json!([account, "latest"])).await?;
+    Ok(Json(json!({ "eth": format_eth(quantity(&result)?) })))
+}
+
+async fn prepare(
+    State(client): State<Client>,
+    Json(input): Json<Transfer>,
+) -> Result<Json<Value>, Error> {
+    let transaction = input
+        .unsigned()
+        .map_err(|msg| (StatusCode::BAD_REQUEST, msg))?;
+    if read(&client, "eth_chainId", json!([])).await? != CHAIN {
+        return Err(OFFLINE);
+    }
+    Ok(Json(transaction))
+}
+
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
     serve(3000).await
@@ -58,6 +85,8 @@ async fn serve(port: u16) -> std::io::Result<()> {
         .expect("HTTP client");
     let app = Router::new()
         .route("/api/block", get(block))
+        .route("/api/balance/{account}", get(balance))
+        .route("/api/prepare", post(prepare))
         .with_state(client);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     println!("Base Basics running at http://{}", listener.local_addr()?);
