@@ -1,0 +1,12 @@
+/target/
+/.playwright-cli/
+node_modules/
+.env
+.env.*
+!.env.example
+*.dpapi
+*.pem
+*.key
+*.pfx
+*.p12
+mirage-6-*.json
