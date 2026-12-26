@@ -41,3 +41,4 @@ compile('Moonbyte');
 compile('Orbitals');
 compile('Moonpool');
 compile('OrbitalMarket');
+compile('MoonDAO');
