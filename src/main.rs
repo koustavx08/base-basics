@@ -60,6 +60,25 @@ async fn balance(
     Ok(Json(json!({ "eth": format_eth(quantity(&result)?) })))
 }
 
+async fn receipt(
+    State(client): State<Client>,
+    Path(hash): Path<String>,
+) -> Result<Json<Value>, Error> {
+    if !hex_data(&hash, 32) {
+        return Err((StatusCode::BAD_REQUEST, "Invalid transaction hash."));
+    }
+    let result = read(&client, "eth_getTransactionReceipt", json!([hash])).await?;
+    let status = match result["status"].as_str() {
+        Some("0x1") => "Confirmed",
+        Some("0x0") => "Failed",
+        None if result.is_null() => "Pending",
+        _ => return Err(OFFLINE),
+    };
+    Ok(Json(
+        json!({ "status": status, "contract": result["contractAddress"] }),
+    ))
+}
+
 async fn prepare(
     State(client): State<Client>,
     Json(input): Json<Transfer>,
@@ -86,6 +105,7 @@ async fn serve(port: u16) -> std::io::Result<()> {
     let app = Router::new()
         .route("/api/block", get(block))
         .route("/api/balance/{account}", get(balance))
+        .route("/api/receipt/{hash}", get(receipt))
         .route("/api/prepare", post(prepare))
         .with_state(client);
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
