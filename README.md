@@ -181,3 +181,30 @@ wallet and check site permissions for the exact URL in your address bar.
 and Base Sepolia, then reconnect using the correct extension. If this happened
 during a send, check the wallet and explorer before submitting again.
 Disconnecting in the app leaves extension permissions unchanged.
+
+## Explore the code
+
+- [src/main.rs](src/main.rs) serves the UI, reads the latest block, balance and transaction receipt from `https://sepolia.base.org`, and checks the network before returning an unsigned transfer.
+- [src/history.rs](src/history.rs) reads the address index and maps transfers to the Activity list.
+- [contracts/Counter.sol](contracts/Counter.sol) defines the public count and emits an event for every increment. [src/counter.rs](src/counter.rs) prepares unsigned transactions and verifies the runtime code before reading or incrementing.
+- [src/transfer.rs](src/transfer.rs) validates addresses including [EIP-55](https://eips.ethereum.org/EIPS/eip-55) mixed-case checksums. It parses decimal ETH into integer wei, with 18 digits of fractional precision.
+- [web/app.js](web/app.js) calls the Rust endpoints and requests wallet approval. The displayed balance is rounded. Open the account dialog for the exact amount.
+- [web/LICENSE](web/LICENSE) covers the bundled Geist font.
+
+The public RPC receives the addresses and hashes you look up. Blockscout receives addresses opened in Activity. Network access is required and public RPC rate limits may apply.
+
+## Rebuild the contracts (optional)
+
+The app embeds [Counter.json](contracts/Counter.json), [Moonbyte.json](contracts/Moonbyte.json)
+[Orbitals.json](contracts/Orbitals.json), [Moonpool.json](contracts/Moonpool.json)
+and [OrbitalMarket.json](contracts/OrbitalMarket.json).
+After editing the Solidity source, regenerate the artifacts and restart the
+Rust server. The compiler is pinned to Solidity 0.8.30.
+
+```sh
+npm install --prefix target/compiler --ignore-scripts --no-save solc@0.8.30 @openzeppelin/contracts@5.6.1
+node contracts/compile.cjs
+# When changing Orbitals, first start the local Anvil node described below.
+node contracts/previews.cjs
+cargo run
+```
