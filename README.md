@@ -103,3 +103,21 @@ pool. The contract enforces the reviewed minimum (at most 0.5% below the quote)
 and a five-minute deadline. A large trade can move the price substantially
 even if it executes at the quoted rate. Use the app to deposit funds. Direct
 token transfers to the pool do not increase its tracked reserves.
+
+## Trade Orbitals for MBYT
+
+Open [Orbital Market](http://127.0.0.1:3000/#market) from **NFTs → Marketplace**.
+Each market pairs one Orbitals collection with one Moonbyte contract. This is
+an unaudited Base Sepolia exercise. Anyone can mint 100 MBYT from a fresh
+address, so list only practice NFTs you are willing to part with.
+
+1. Connect your wallet. Verify the collection and currency addresses and select **Deploy market**, or open an existing market by address. Deployment leaves all NFTs in their wallets. Moonpool funding is optional and independent.
+2. Choose a planet you own. Enter a positive price in MBYT and select **Review listing**. Signing moves the selected NFT into escrow using an ERC-721 safe transfer with the price encoded in its data. The listing stays open until sold or canceled. Avoid direct transfers to the market because an ordinary transfer can strand the NFT.
+3. Use **Copy link** to open the same market in a second browser or share it with someone running the app locally. For a second wallet, use the **Moonbyte** link to mint from the correct contract. Both wallets need test ETH for gas.
+4. As the buyer, select **Review purchase** and approve the exact MBYT price. After confirmation, review again to buy. If you decide against buying, use **Revoke approval**. A changed allowance must be reset before approving a new price.
+5. As the seller, use **Cancel listing** to retrieve an unsold NFT. If a purchase confirms first, the seller receives the full MBYT price and the buyer receives the NFT in one transaction. Check **Activity** for the result.
+
+[OrbitalMarket.sol](contracts/OrbitalMarket.sol) checks the seller and price at purchase.
+[The Rust server](src/market.rs) verifies all three contracts before preparing
+an order. Activity reads order events from the open market and recent deployments
+and combines matching payment and NFT transfers into one sale.
