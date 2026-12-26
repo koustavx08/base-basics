@@ -51,3 +51,36 @@ The count can update before the events appear in Blockscout.
 The Rust server checks the emitter, event signature and encoded values before
 decoding `Incremented(address,uint256)`. Its indexed caller identifies who
 incremented the counter even if a relayer submitted the outer transaction.
+
+## Launch Moonbyte (MBYT)
+
+1. Open [Token](http://127.0.0.1:3000/#moonbyte) with your funded test account.
+2. Choose **Deploy Moonbyte** and review the Base Sepolia deployment in your wallet. Each deployment creates a separate ERC-20 contract starting with zero supply.
+3. Choose **Mint 100 MBYT** and approve the mint. Each address can mint once per contract. There is no owner or privileged minter.
+4. Enter a recipient and an amount in MBYT, then choose **Send MBYT**. Verify the token contract and recipient before signing. Transfers use up to 18 decimal places. The wallet pays gas in test ETH.
+5. Share the contract address with another tester. They can paste it under **Open an existing Moonbyte contract** to use the same supply. A link beginning with `http://127.0.0.1:3000` requires a local copy of this app.
+
+The browser remembers the selected token and a pending transaction across reloads.
+Rust checks the runtime code and reads the balance, supply and claim status together.
+The [Solidity contract](contracts/Moonbyte.sol) uses [OpenZeppelin ERC-20](https://docs.openzeppelin.com/contracts/5.x/erc20)
+under the [MIT license](contracts/OpenZeppelin-LICENSE). Standard ERC-20 allowances
+are available on the contract. The Token tab sends directly from the connected account
+without requesting spending approvals. MBYT is a practice token for Base Sepolia.
+
+## Mint an Orbitals NFT
+
+1. Open [NFTs](http://127.0.0.1:3000/#orbitals) and connect your test wallet.
+2. Choose **Deploy Orbitals** for a new six-planet collection, or open a collection by address.
+3. Select an available planet and review its name and token ID. Approve the mint on Base Sepolia. There is no mint price. Both transactions cost gas.
+4. Select a minted planet to see the owner and download its **Metadata** (JSON) and **SVG**. The owner link opens BaseScan. Share the collection address to let other testers join.
+
+Each design can be minted once per collection. Any wallet can claim any number
+of available designs. Refresh ownership before signing if others are minting.
+If someone mints a design first, a competing transaction can revert and still cost gas.
+
+[Orbitals.sol](contracts/Orbitals.sol) implements [ERC-721](https://eips.ethereum.org/EIPS/eip-721)
+using OpenZeppelin. Its `tokenURI` returns a Base64 JSON data URI with the SVG
+embedded in the image field. Both live onchain and require no IPFS gateway.
+The browser displays previews generated from the same Solidity renderer and
+checks minted artwork against those previews. The app reads the six owners
+directly from the contract and uses indexed ERC-721 Transfer events for Activity.
