@@ -39,3 +39,4 @@ function compile(contract) {
 compile('Counter');
 compile('Moonbyte');
 compile('Orbitals');
+compile('Moonpool');
