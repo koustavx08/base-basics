@@ -271,3 +271,30 @@ pub async fn prepare(
         json!({"tx":tx,"action":action,"collection":s.collection,"token":s.token,"price":format_eth(price),"seller":p.seller}),
     ))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn encodes_escrow_price_as_bytes() {
+        let data = listing(&format!("0x{:040x}", 1), &format!("0x{:040x}", 2), 6, 13).unwrap();
+        assert_eq!(
+            data,
+            format!(
+                "0xb88d4fde{:064x}{:064x}{:064x}{:064x}{:064x}{:064x}",
+                1, 2, 6, 128, 32, 13
+            )
+        );
+    }
+    #[test]
+    fn decodes_last_planet() {
+        let raw = format!(
+            "0x{}",
+            (1..=22).map(|i| format!("{i:064x}")).collect::<String>()
+        );
+        let state = decode(&raw).unwrap();
+        assert_eq!(state.planets[5].price, 22);
+        assert_eq!(state.planets[5].seller, format!("0x{:040x}", 16));
+        assert!(decode(&raw[0..100]).is_err());
+    }
+}
