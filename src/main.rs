@@ -1,4 +1,5 @@
 mod counter;
+mod market;
 mod moonbyte;
 mod orbitals;
 mod pool;
@@ -109,6 +110,15 @@ async fn serve(port: u16) -> std::io::Result<()> {
     let app = Router::new()
         .route("/api/block", get(block))
         .route("/api/balance/{account}", get(balance))
+        .route("/api/market", post(market::prepare))
+        .route(
+            "/api/market/{market}/state/{account}",
+            get(market::snapshot),
+        )
+        .route(
+            "/OrbitalMarket.sol",
+            get(async || include_str!("../contracts/OrbitalMarket.sol")),
+        )
         .route("/api/pool", post(pool::prepare))
         .route("/api/pool/{pool}/state/{owner}", get(pool::snapshot))
         .route(
