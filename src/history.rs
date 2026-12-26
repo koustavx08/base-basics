@@ -8,6 +8,12 @@ use sha3::{Digest, Keccak256};
 use std::sync::LazyLock;
 
 const INDEX: &str = "https://base-sepolia.blockscout.com/api/v2/addresses";
+static PARTICIPATION: LazyLock<String> = LazyLock::new(|| {
+    format!(
+        "0x{:x}",
+        Keccak256::digest(b"Participation(address,uint256,uint8,uint256)")
+    )
+});
 static ORDER: LazyLock<String> = LazyLock::new(|| {
     format!(
         "0x{:x}",
@@ -123,6 +129,57 @@ pub async fn token_events(
 ) -> Result<Json<Vec<Value>>, Error> {
     crate::moonbyte::verify(&client, &contract).await?;
     logs(&client, &contract, &TRANSFER, token_transfer).await
+}
+
+fn participation(log: &Value, dao: &str) -> Option<Value> {
+    let data = log["data"].as_str()?;
+    let account = log["topics"][1].as_str()?;
+    if log["topics"][0] != *PARTICIPATION
+        || !hex_data(data, 96)
+        || !hex_data(account, 32)
+        || !hex_data(dao, 20)
+    {
+        return None;
+    }
+    let caller = account.strip_prefix("0x000000000000000000000000")?;
+    let id = u64::from_str_radix(&data[2..66], 16).ok()?;
+    let kind = match u8::from_str_radix(&data[66..130], 16).ok()? {
+        0 => "daoPropose",
+        1 => "daoFor",
+        2 => "daoAgainst",
+        3 => "daoReclaim",
+        _ => return None,
+    };
+    let amount = u128::from_str_radix(&data[130..], 16).ok()?;
+    Some(
+        json!({"id":id,"kind":kind,"from":format!("0x{caller}"),"to":dao,"weight":format_eth(amount),"status":"Confirmed"}),
+    )
+}
+
+pub fn receipt_participation(receipt: &Value) -> Option<Value> {
+    receipt["logs"]
+        .as_array()?
+        .iter()
+        .find_map(|log| participation(log, log["address"].as_str()?))
+}
+
+fn ballot(log: &Value, dao: &str) -> Option<Value> {
+    let hash = log["transaction_hash"].as_str()?;
+    if !hex_data(hash, 32) || !log["address"]["hash"].as_str()?.eq_ignore_ascii_case(dao) {
+        return None;
+    }
+    let mut row = participation(log, dao)?;
+    row["hash"] = json!(hash);
+    row["time"] = json!(log["block_timestamp"].as_str()?);
+    Some(row)
+}
+
+pub async fn dao_events(
+    State(client): State<Client>,
+    Path(dao): Path<String>,
+) -> Result<Json<Vec<Value>>, Error> {
+    crate::dao::verify(&client, &dao).await?;
+    logs(&client, &dao, &PARTICIPATION, ballot).await
 }
 
 fn order(log: &Value, market: &str) -> Option<Value> {
@@ -253,6 +310,12 @@ fn transfer(item: &Value, owner: &str) -> Option<Value> {
     let input = item["raw_input"].as_str().unwrap_or("");
     let (kind, to) = if wei > 0 {
         ("transfer", item["to"]["hash"].as_str()?)
+    } else if item["to"].is_null()
+        && input
+            .strip_prefix(&crate::dao::CODE.creation)
+            .is_some_and(|args| args.len() == 64)
+    {
+        ("daoDeploy", item["created_contract"]["hash"].as_str()?)
     } else if item["to"].is_null()
         && input
             .strip_prefix(&crate::market::CODE.creation)

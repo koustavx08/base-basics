@@ -1,4 +1,5 @@
 mod counter;
+mod dao;
 mod history;
 mod market;
 mod moonbyte;
@@ -82,7 +83,8 @@ async fn receipt(
         _ => return Err(OFFLINE),
     };
     Ok(Json(
-        json!({ "status": status, "contract": result["contractAddress"], "trade":history::receipt_trade(&result) }),
+        json!({ "status": status, "contract": result["contractAddress"], "trade":history::receipt_trade(&result),
+            "participation": history::receipt_participation(&result) }),
     ))
 }
 
@@ -150,6 +152,13 @@ async fn serve(port: u16) -> std::io::Result<()> {
         .route("/api/block", get(block))
         .route("/api/balance/{account}", get(balance))
         .route("/api/history/{account}", get(history::recent))
+        .route("/api/dao", post(dao::prepare))
+        .route("/api/dao/{dao}/state/{account}/{id}", get(dao::snapshot))
+        .route("/api/dao/{dao}/events", get(history::dao_events))
+        .route(
+            "/MoonDAO.sol",
+            get(async || include_str!("../contracts/MoonDAO.sol")),
+        )
         .route("/api/market", post(market::prepare))
         .route(
             "/api/market/{market}/state/{account}",
