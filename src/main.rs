@@ -1,4 +1,5 @@
 mod counter;
+mod history;
 mod market;
 mod moonbyte;
 mod orbitals;
@@ -110,6 +111,7 @@ async fn serve(port: u16) -> std::io::Result<()> {
     let app = Router::new()
         .route("/api/block", get(block))
         .route("/api/balance/{account}", get(balance))
+        .route("/api/history/{account}", get(history::recent))
         .route("/api/market", post(market::prepare))
         .route(
             "/api/market/{market}/state/{account}",

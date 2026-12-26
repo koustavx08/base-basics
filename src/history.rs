@@ -1,0 +1,91 @@
+use crate::{Client, Error, StatusCode, address, counter::CODE, format_eth, hex_data};
+use axum::{
+    Json,
+    extract::{Path, State},
+};
+use serde_json::{Value, json};
+
+const INDEX: &str = "https://base-sepolia.blockscout.com/api/v2/addresses";
+const UNAVAILABLE: Error = (
+    StatusCode::BAD_GATEWAY,
+    "History is unavailable. Retry or check BaseScan.",
+);
+
+// The node can look up a transaction by hash, but discovering incoming
+// transfers for an address requires an index. Only expose the fields we use.
+fn transfer(item: &Value, owner: &str) -> Option<Value> {
+    let hash = item["hash"].as_str()?;
+    let from = item["from"]["hash"].as_str()?;
+    let wei = item["value"].as_str()?.parse::<u128>().ok()?;
+    let input = item["raw_input"].as_str().unwrap_or("");
+    let (kind, to) = if wei > 0 {
+        ("transfer", item["to"]["hash"].as_str()?)
+    } else if item["to"].is_null()
+        && input
+            .strip_prefix(&crate::market::CODE.creation)
+            .is_some_and(|args| args.len() == 128)
+    {
+        ("marketDeploy", item["created_contract"]["hash"].as_str()?)
+    } else if item["to"].is_null()
+        && input
+            .strip_prefix(&crate::pool::CODE.creation)
+            .is_some_and(|tail| tail.len() == 64)
+    {
+        ("poolDeploy", item["created_contract"]["hash"].as_str()?)
+    } else if input == CODE.creation && item["to"].is_null() {
+        ("deploy", item["created_contract"]["hash"].as_str()?)
+    } else if input == crate::moonbyte::CODE.creation && item["to"].is_null() {
+        ("tokenDeploy", item["created_contract"]["hash"].as_str()?)
+    } else if input == crate::orbitals::CODE.creation && item["to"].is_null() {
+        ("nftDeploy", item["created_contract"]["hash"].as_str()?)
+    } else if input == CODE.increment {
+        ("increment", item["to"]["hash"].as_str()?)
+    } else {
+        return None;
+    };
+    if !hex_data(hash, 32)
+        || !hex_data(from, 20)
+        || !hex_data(to, 20)
+        || !(owner.eq_ignore_ascii_case(from) || owner.eq_ignore_ascii_case(to))
+    {
+        return None;
+    }
+    let status = match item["status"].as_str() {
+        Some("ok") => "Confirmed",
+        Some("error") => "Failed",
+        _ => "Pending",
+    };
+    Some(json!({
+        "hash":hash, "from":from, "to":to, "amount":format_eth(wei),
+        "kind":kind, "status":status, "time":item["timestamp"].as_str()
+    }))
+}
+
+pub async fn recent(
+    State(client): State<Client>,
+    Path(owner): Path<String>,
+) -> Result<Json<Vec<Value>>, Error> {
+    if !address(&owner) {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            "Check the address length and capitalization.",
+        ));
+    }
+    let result = client
+        .get(format!("{INDEX}/{owner}/transactions"))
+        .send()
+        .await
+        .map_err(|_| UNAVAILABLE)?
+        .error_for_status()
+        .map_err(|_| UNAVAILABLE)?
+        .json::<Value>()
+        .await
+        .map_err(|_| UNAVAILABLE)?;
+    let items = result["items"].as_array().ok_or(UNAVAILABLE)?;
+    Ok(Json(
+        items
+            .iter()
+            .filter_map(|item| transfer(item, &owner))
+            .collect(),
+    ))
+}
