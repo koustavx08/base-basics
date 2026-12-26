@@ -176,3 +176,34 @@ pub async fn prepare(
     }
     Ok(Json(tx))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn exact_transfer_data_and_validation() {
+        let to = format!("0x{:040x}", 0xab);
+        assert_eq!(
+            transfer_data(&to, "0.000000000000000001", 1).unwrap(),
+            format!("0xa9059cbb{:064x}{:064x}", 0xab, 1)
+        );
+        assert!(transfer_data(&to, "1", 1).is_err());
+        assert!(transfer_data(ZERO, "1", u128::MAX).is_err());
+        assert!(transfer_data(&to, "0", 1).is_err());
+        assert!(
+            serde_json::from_value::<Request>(json!({"action":"deploy","from":to,"data":"0x00"}))
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn reads_three_words_without_rounding() {
+        let amount = 100_000_000_000_000_000_000u128;
+        let state =
+            decode_snapshot(&json!(format!("0x{:064x}{amount:064x}{:064x}", 1, 1))).unwrap();
+        assert_eq!(state.balance, 1);
+        assert_eq!(format_eth(state.supply), "100");
+        assert!(state.claimed);
+        assert!(decode_snapshot(&json!("0x00")).is_err());
+    }
+}
