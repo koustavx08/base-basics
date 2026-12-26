@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Base Basics · Testnet wallet</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230000ff'/%3E%3C/svg%3E">
+  <link rel="preload" as="font" href="/geist.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="wallet" viewBox="0 0 24 24"><path d="M20 8V6a2 2 0 0 0-2-2H5a2.5 2.5 0 0 0 0 5h15a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H5a2.5 2.5 0 0 1-2.5-2.5v-11M21 13h-4a1.5 1.5 0 0 0 0 3h4"/></symbol>
+    <symbol id="up" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5Q16 3 12 6v14"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9.2 9.2 0 1 0 11 11Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><path d="M3 5v5h5M3.5 10a9 9 0 1 1 1 7M12 7v5l3 2"/></symbol>
+    <symbol id="paste" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="5" rx="1.5"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+    <symbol id="drop" viewBox="0 0 24 24"><path d="M12 2C10 6 5 10 5 14a7 7 0 0 0 14 0c0-4-5-8-7-12Z"/></symbol>
+    <symbol id="send-icon" viewBox="0 0 24 24"><path d="m21 3-7 18-4-8-8-4 19-6ZM10 13 21 3"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 4v6h-6M3 20v-6h6m12-4A9.2 9.2 0 0 0 4 8m-1 6a9.2 9.2 0 0 0 17 2"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12m-12 0L18 6"/></symbol>
+  </svg>
+  <header>
+    <h1>Base Basics</h1>
+    <nav>
+      <a class="faucet" href="https://docs.base.org/get-started/get-funds#testnet-base-sepolia" target="_blank" rel="noopener" title="Get test ETH" aria-label="Get test ETH"><svg><use href="#drop"/></svg><span>Get test ETH</span><svg class="small"><use href="#up"/></svg></a>
+      <a href="https://docs.base.org/build-on-base/overview" target="_blank" rel="noopener" aria-label="Base documentation">
+        <svg><use href="#book"/></svg><span>Base docs</span><svg class="small"><use href="#up"/></svg>
+      </a>
+      <button id="theme" aria-label="Toggle dark mode" aria-pressed="false"><svg><use href="#moon"/></svg></button>
+    </nav>
+  </header>
+
+  <main>
+    <section class="balance" aria-label="Wallet">
+      <div class="balance-label"><span id="balance-title">Wallet balance</span>
+        <button id="refresh-balance" hidden aria-label="Refresh balance"><svg><use href="#refresh"/></svg></button>
+      </div>
+      <div class="total"><span id="amount" aria-live="polite">—</span> ETH</div>
+      <button id="connect"><svg><use href="#wallet"/></svg><span>Connect wallet</span></button>
+      <div class="network"><i></i>Base Sepolia</div>
+    </section>
+    <noscript>Enable JavaScript to connect your browser wallet.</noscript>
+    <p id="notice" role="status"></p>
+    <button id="renew-access" class="renew" hidden>Renew wallet access</button>
+
+    <section class="panel" aria-label="Test transactions">
+      <div class="tools">
+        <button id="send" aria-controls="transfer" aria-pressed="true"><svg><use href="#send-icon"/></svg>Send</button>
+        <button id="history" aria-controls="activity" aria-pressed="false"><svg><use href="#clock"/></svg>Activity</button>
+        <button id="counter-tab" aria-controls="counter" aria-pressed="false"><svg><use href="#cube"/></svg>Counter</button>
+        <button id="token-tab" aria-controls="moonbyte" aria-pressed="false"><svg><use href="#moon"/></svg>Token</button>
+        <button id="nft-tab" aria-controls="orbitals" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-29 12 12)"/></svg>NFTs</button>
+        <button id="swap-tab" aria-controls="swap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Swap</button>
+      </div>
+      <section id="swap" hidden aria-label="Moonpool exchange">
+        <div class="label">
+          <h2>Moonpool</h2>
+          <a href="/Moonpool.sol" target="_blank" rel="noopener">Source <svg class="small"><use href="#up"/></svg></a>
+        </div>
+        <div id="pool-start">
+          <p>Trade test ETH for Moonbyte and back. Anyone can swap. Only the deployer can fund or withdraw the pool.</p>
+          <form id="pool-create">
+            <label for="pool-token">Moonbyte contract</label>
+            <div class="field"><input id="pool-token" placeholder="0x..." required spellcheck="false" autocomplete="off"></div>
+            <button class="primary" id="pool-deploy">Connect wallet</button>
+          </form>
+          <form id="pool-open">
+            <label for="pool-address">Open an existing pool</label>
+            <div class="field"><input id="pool-address" placeholder="0x..." required spellcheck="false" autocomplete="off"><button>Open</button></div>
+          </form>
+        </div>
+        <div id="pool-live" hidden>
+          <div class="pool-links">
+            <a id="pool-link" target="_blank" rel="noopener"></a>
+            <button id="pool-change">Change pool</button>
+            <button id="pool-refresh" aria-label="Refresh reserves"><svg><use href="#refresh"/></svg></button>
+          </div>
+          <div class="pool-stats">
+            <span>ETH reserve<output id="reserve-eth"></output></span>
+            <span>MBYT reserve<output id="reserve-tokens"></output></span>
+          </div>
+          <p id="pool-holder"></p>
+          <form id="pool-fund" hidden>
+            <label for="seed-eth">Deposit test ETH</label>
+            <div class="field"><input id="seed-eth" required inputmode="decimal" value="0.00005"><span>ETH</span></div>
+            <label for="seed-tokens">Deposit Moonbyte</label>
+            <div class="field"><input id="seed-tokens" required inputmode="decimal" value="10"><span>MBYT</span></div>
+            <p>The deposit ratio sets the opening price. Anyone can mint MBYT from a fresh address and trade it for the pool’s test ETH.</p>
+            <button class="primary" id="review-fund">Review deposit</button>
+          </form>
+          <form id="pool-trade" hidden>
+            <div class="label"><label for="swap-input">You pay</label>
+              <button id="swap-direction" type="button">Reverse pair</button>
+            </div>
+            <div class="field"><input id="swap-input" required inputmode="decimal" placeholder="0.00" autocomplete="off"><span id="swap-in">ETH</span></div>
+            <label for="swap-output">Estimated receive</label>
+            <div class="field"><output id="swap-output">—</output><span id="swap-out">MBYT</span></div>
+            <p>0.30% pool fee included · 0.5% slippage limit · 5 min expiry</p>
+            <button id="review-swap" class="primary">Review swap</button>
+          </form>
+          <button class="primary" id="pool-connect" hidden>Connect wallet</button>
+          <div class="pool-links">
+            <a id="pool-asset" target="_blank" rel="noopener">MBYT contract <svg class="small"><use href="#up"/></svg></a>
+            <button id="pool-revoke" hidden>Revoke approval</button>
+            <button id="pool-withdraw" hidden>Withdraw all</button>
+          </div>
+        </div>
+        <div id="pool-result" role="status"><span></span><a target="_blank" rel="noopener" hidden>Transaction <svg class="small"><use href="#up"/></svg></a></div>
+      </section>
+      <section id="market" hidden aria-label="Orbitals marketplace">
+        <div class="label"><h2>Orbital Market</h2><a href="#orbitals" id="back-orbitals">Collection</a></div>
+        <div id="market-start">
+          <p>List planets for Moonbyte. The market holds each listed NFT until it sells or the seller cancels. Sellers receive the full price.</p>
+          <div id="market-art" aria-hidden="true"></div>
+          <form id="market-create">
+            <label for="market-collection">Orbitals collection</label>
+            <div class="field"><input id="market-collection" placeholder="0x..." required autocomplete="off" spellcheck="false"></div>
+            <label for="market-token">Moonbyte contract</label>
+            <div class="field"><input id="market-token" placeholder="0x..." required autocomplete="off" spellcheck="false"></div>
+            <button class="primary" id="market-deploy">Deploy market</button>
+          </form>
+          <form id="market-open">
+            <label for="market-address">Open an existing market</label>
+            <div class="field"><input id="market-address" placeholder="0x..." required autocomplete="off" spellcheck="false"><button>Open</button></div>
+          </form>
+        </div>
+        <div id="market-live" hidden>
+          <div class="market-links">
+            <a id="market-link" target="_blank" rel="noopener"></a>
+            <button id="market-change">Change market</button>
+            <button id="market-refresh" aria-label="Refresh market"><svg><use href="#refresh"/></svg></button>
+          </div>
+          <div id="listings" role="group" aria-label="Select a planet"></div>
+          <div class="label"><strong id="item-name"></strong><a id="item-owner" target="_blank" rel="noopener"></a></div>
+          <p id="item-info"></p>
+          <form id="market-order">
+            <div id="market-ask">
+              <label for="market-price">Listing price</label>
+              <div class="field"><input id="market-price" placeholder="0.00" inputmode="decimal" autocomplete="off"><span>MBYT</span></div>
+            </div>
+            <button class="primary" id="market-action">Connect wallet</button>
+          </form>
+          <div class="market-links">
+            <a id="market-currency">Moonbyte</a>
+            <button id="market-revoke" hidden>Revoke approval</button>
+            <button id="market-share">Copy link</button>
+          </div>
+        </div>
+        <div id="market-result" class="market-links" role="status"><span></span><a target="_blank" rel="noopener" hidden>Transaction <svg class="small"><use href="#up"/></svg></a></div>
+        <a href="/OrbitalMarket.sol" target="_blank" rel="noopener">Contract source <svg class="small"><use href="#up"/></svg></a>
+      </section>
+      <section id="orbitals" hidden aria-label="Orbitals NFT collection">
+        <div class="label">
+          <h2>Orbitals</h2>
+          <a id="market-tab" href="#market">Marketplace</a>
+          <a href="/Orbitals.sol" target="_blank" rel="noopener">Source <svg class="small"><use href="#up"/></svg></a>
+        </div>
+        <p id="orb-intro">Six onchain planets, one NFT each. Pick a planet to preview it. Deployment and minting cost test ETH for gas.</p>
+        <div id="orb-tools" hidden>
+          <a id="orb-address" target="_blank" rel="noopener"></a>
+          <button id="orb-change">Change collection</button>
+          <button id="orb-refresh" aria-label="Refresh collection"><svg><use href="#refresh"/></svg></button>
+        </div>
+        <div id="planets" role="group" aria-label="Select a planet"></div>
+        <div id="orb-caption" aria-live="polite"></div>
+        <div id="orb-info" hidden>
+          <a id="orb-owner" target="_blank" rel="noopener"></a>
+          <a id="orb-json" hidden>Metadata</a>
+          <a id="orb-svg" hidden>SVG</a>
+        </div>
+        <button id="orb-action" class="primary">Connect wallet</button>
+        <div id="orb-status" role="status"><span></span><a target="_blank" rel="noopener" hidden>Transaction <svg class="small"><use href="#up"/></svg></a></div>
+        <form id="orb-open">
+          <label for="orb-input">Open an existing collection</label>
+          <div class="field">
+            <input id="orb-input" placeholder="0x..." required autocomplete="off" spellcheck="false" autocapitalize="off">
+            <button>Open</button>
+          </div>
+        </form>
+      </section>
+      <form id="transfer">
+        <div class="label"><label for="recipient">Recipient address</label><button id="self" type="button" hidden>Use my address</button></div>
+        <div class="field">
+          <input id="recipient" placeholder="0x..." required autocomplete="off" spellcheck="false" autocapitalize="off">
+          <button id="clipboard" type="button" aria-label="Paste recipient address" title="Paste address"><svg><use href="#paste"/></svg></button>
+        </div>
+        <label for="value">Amount</label>
+        <div class="field">
+          <input id="value" inputmode="decimal" placeholder="0.00" required autocomplete="off" maxlength="42">
+          <span class="token">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#627eea"/><path fill="#fff" d="m12 3-5.5 9 5.5 3.1 5.5-3.1Zm0 13.2-5.5-3.1L12 21l5.5-7.9Z"/><path fill="#99adff" d="M12 3v12.1l5.5-3.1ZM12 16.2V21l5.5-7.9Z"/><path fill="#627eea" opacity=".4" d="M6.5 12 12 9.5l5.5 2.5-5.5 3.1Z"/></svg>
+            ETH
+          </span>
+        </div>
+        <button class="primary" id="submit" disabled>Send test ETH<svg><use href="#up"/></svg></button>
+      </form>
+      <section id="counter" aria-label="Counter contract" hidden>
+        <div class="label">
+          <h2>Shared counter</h2>
+          <a href="/Counter.sol" target="_blank" rel="noopener">View source <svg class="small"><use href="#up"/></svg></a>
+        </div>
+        <p>Deploy a counter starting at zero. Anyone can add one. Reading is free and each change costs test ETH for gas.</p>
+        <div id="counter-state" hidden>
+          <div class="label">
+            <a id="contract-link" target="_blank" rel="noopener"></a>
+            <button id="new-counter">Change contract</button>
+          </div>
+          <div class="count-line">
+            <output id="count" aria-label="Current count">—</output>
+            <button id="read-count" aria-label="Refresh count"><svg><use href="#refresh"/></svg></button>
+          </div>
+        </div>
+        <button id="counter-action" class="primary">Connect wallet</button>
+        <div id="counter-result" role="status">
+          <span id="counter-message"></span>
+          <a id="counter-tx" target="_blank" rel="noopener" hidden>Transaction <svg class="small"><use href="#up"/></svg></a>
+        </div>
+        <section id="events" hidden aria-labelledby="events-title">
+          <div class="label">
+            <h3 id="events-title">Recent increments</h3>
+            <button id="share">Copy link <svg><use href="#copy"/></svg></button>
+          </div>
+          <div id="event-list" aria-live="polite"></div>
+        </section>
+        <form id="load-contract">
+          <label for="contract-address">Open an existing counter</label>
+          <div class="field">
+            <input id="contract-address" placeholder="0x..." required autocomplete="off" spellcheck="false" autocapitalize="off">
+            <button>Open</button>
+          </div>
+        </form>
+      </section>
+      <section id="moonbyte" aria-label="Moonbyte token" hidden>
+        <div class="coin-heading">
+          <svg aria-hidden="true" viewBox="0 0 32 32" shape-rendering="crispEdges">
+            <path fill="#2132ae" d="M10 1h12v2h4v3h3v4h2v12h-2v4h-3v3h-4v2H10v-2H6v-3H3v-4H1V10h2V6h3V3h4z"/>
+            <path fill="#445cff" d="M11 2h10v2h4v2h3v5h2v9h-2v4h-3v3h-4v2H11v-2H7v-3H4v-4H2v-9h2V7h3V4h4z"/>
+            <path fill="#a5cbff" d="M11 2h10v2H11v2H7v3H5v4H2v-3h2V7h2V4h5z"/>
+            <path fill="#ffdc78" d="M13 7h4v2h-2v3h-1v4h2v2h2v1h5v-1h2v2h-2v2h-2v2h-9v-2H9v-3H7v-7h2V9h4z"/>
+            <path fill="#fff6d1" d="M13 7h4v2h-3v2h-2v5h1v3h3v2h-5v-2H9v-6h1v-3h3z"/>
+            <path fill="#fff" d="M21 7h1v3h3v1h-3v3h-1v-3h-3v-1h3zM25 14h2v2h-2z"/>
+          </svg>
+          <div><h2>Moonbyte</h2><small>MBYT · ERC-20</small></div>
+          <a href="/Moonbyte.sol" target="_blank" rel="noopener">Source <svg class="small"><use href="#up"/></svg></a>
+        </div>
+        <p id="token-intro">Launch your own token on Base Sepolia. Each address can mint 100 MBYT once. You’ll need test ETH for gas.</p>
+        <div id="token-state" hidden>
+          <div class="label"><a id="token-address" target="_blank" rel="noopener"></a><button id="token-change">Change token</button></div>
+          <div class="token-stats">
+            <div><small id="holder-label">Your balance</small><output id="token-balance">—</output></div>
+            <div><small>Total supply</small><output id="token-supply">—</output></div>
+            <button id="token-refresh" aria-label="Refresh Moonbyte balance"><svg><use href="#refresh"/></svg></button>
+          </div>
+        </div>
+        <button id="token-action" class="primary">Connect wallet</button>
+        <div id="token-result" role="status"><span></span><a target="_blank" rel="noopener" hidden>Transaction <svg class="small"><use href="#up"/></svg></a></div>
+        <form id="token-open">
+          <label for="token-input">Open an existing Moonbyte contract</label>
+          <div class="field"><input id="token-input" required autocomplete="off" spellcheck="false" placeholder="0x..."><button>Open</button></div>
+        </form>
+        <form id="token-send" hidden>
+          <label for="token-recipient">Recipient address</label>
+          <div class="field"><input id="token-recipient" required autocomplete="off" spellcheck="false" placeholder="0x..."></div>
+          <label for="token-amount">Amount</label>
+          <div class="field"><input id="token-amount" maxlength="42" required inputmode="decimal" autocomplete="off" placeholder="0.00"><span>MBYT</span></div>
+          <button class="primary">Send MBYT <svg><use href="#up"/></svg></button>
+        </form>
+      </section>
+      <div id="activity" hidden>
+        <form id="lookup">
+          <label for="watch">View activity without connecting</label>
+          <div class="field">
+            <input id="watch" placeholder="0x..." required autocomplete="off" spellcheck="false" autocapitalize="off">
+            <button>View</button>
+          </div>
+        </form>
+        <div id="history-head" hidden>
+          <a id="address-link" target="_blank" rel="noopener"></a>
+          <button id="change">Change address</button>
+          <button id="reload" aria-label="Refresh activity"><svg><use href="#refresh"/></svg></button>
+        </div>
+        <p id="history-status" role="status"></p>
+        <div id="rows"></div>
+      </div>
+    </section>
+    <footer>
+      <span id="block"><i></i><span>Checking network…</span></span>
+      <a href="https://sepolia.basescan.org" target="_blank" rel="noopener">Block explorer<svg class="small"><use href="#up"/></svg></a>
+    </footer>
+  </main>
+  <dialog aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button id="dismiss" aria-label="Close"><svg><use href="#close"/></svg></button></div>
+    <p id="details"></p>
+    <select id="providers" aria-label="Browser wallet" hidden></select>
+    <div class="wallet-tools">
+      <button id="copy-address" hidden><svg><use href="#copy"/></svg>Copy address</button>
+      <button id="renew-account" class="renew" hidden>Renew wallet access</button>
+    </div>
+    <button id="action" class="primary"></button>
+  </dialog>
+</body>
+</html>

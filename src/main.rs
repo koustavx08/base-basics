@@ -10,6 +10,7 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     http::{StatusCode, header::CONTENT_TYPE},
+    response::Html,
     routing::{get, post},
 };
 use reqwest::Client;
@@ -109,6 +110,43 @@ async fn serve(port: u16) -> std::io::Result<()> {
         .build()
         .expect("HTTP client");
     let app = Router::new()
+        .route("/", get(async || Html(include_str!("../web/index.html"))))
+        .route(
+            "/app.js",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/app.js"),
+                )
+            }),
+        )
+        .route(
+            "/style.css",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/css")],
+                    include_str!("../web/style.css"),
+                )
+            }),
+        )
+        .route(
+            "/sky.svg",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "image/svg+xml")],
+                    include_str!("../web/sky.svg"),
+                )
+            }),
+        )
+        .route(
+            "/geist.woff2",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "font/woff2")],
+                    include_bytes!("../web/geist-latin-wght-normal.woff2").as_slice(),
+                )
+            }),
+        )
         .route("/api/block", get(block))
         .route("/api/balance/{account}", get(balance))
         .route("/api/history/{account}", get(history::recent))
@@ -122,12 +160,30 @@ async fn serve(port: u16) -> std::io::Result<()> {
             "/OrbitalMarket.sol",
             get(async || include_str!("../contracts/OrbitalMarket.sol")),
         )
+        .route(
+            "/market.js",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/market.js"),
+                )
+            }),
+        )
         .route("/api/pool", post(pool::prepare))
         .route("/api/pool/{pool}/state/{owner}", get(pool::snapshot))
         .route("/api/pool/{pool}/events", get(history::pool_events))
         .route(
             "/Moonpool.sol",
             get(async || include_str!("../contracts/Moonpool.sol")),
+        )
+        .route(
+            "/pool.js",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/pool.js"),
+                )
+            }),
         )
         .route("/api/orbitals", post(orbitals::prepare))
         .route("/api/orbitals/{contract}", get(orbitals::collection))
@@ -149,6 +205,15 @@ async fn serve(port: u16) -> std::io::Result<()> {
             "/Orbitals.sol",
             get(async || include_str!("../contracts/Orbitals.sol")),
         )
+        .route(
+            "/orbitals.js",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/orbitals.js"),
+                )
+            }),
+        )
         .route("/api/moonbyte", post(moonbyte::prepare))
         .route(
             "/api/moonbyte/{contract}/events",
@@ -161,6 +226,15 @@ async fn serve(port: u16) -> std::io::Result<()> {
         .route(
             "/Moonbyte.sol",
             get(async || include_str!("../contracts/Moonbyte.sol")),
+        )
+        .route(
+            "/moonbyte.js",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/moonbyte.js"),
+                )
+            }),
         )
         .route("/api/counter", post(counter::prepare))
         .route("/api/counter/{contract}", get(counter::count))
