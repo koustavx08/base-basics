@@ -84,3 +84,22 @@ embedded in the image field. Both live onchain and require no IPFS gateway.
 The browser displays previews generated from the same Solidity renderer and
 checks minted artwork against those previews. The app reads the six owners
 directly from the contract and uses indexed ERC-721 Transfer events for Activity.
+
+## Swap MBYT and test ETH
+
+[Moonpool](contracts/Moonpool.sol) is an unaudited Base Sepolia exercise. Each
+pool has one liquidity provider, the deploying wallet. Anyone can swap. Because
+each new address can mint 100 MBYT, traders can take almost all the test ETH
+out of a pool. Use small test amounts and keep enough test ETH for gas.
+
+1. Open [Swap](http://127.0.0.1:3000/#swap), connect your wallet and verify your Moonbyte contract. Choose **Deploy Moonpool**. You can also open a pool by address without signing.
+2. The initial deposit sets the price. The example uses 10 MBYT and 0.00005 test ETH. Select **Review deposit** and approve the exact MBYT allowance. Once confirmed, select **Review deposit** again and sign the deposit separately.
+3. Enter a small amount such as 0.000001 ETH. Check **Review swap** for the current quote, minimum received and expiry. Choose **Reverse pair** to sell MBYT. Selling requires a separate exact approval too. If you change the input after approving, revoke the old allowance first.
+4. Check **Activity** for the confirmed amounts. The provider can use **Withdraw all** to retrieve the current reserves and pause swaps until the pool is funded again. Review again if the reserves changed before signing.
+
+The app verifies both contracts against their bundled runtime code. It uses
+integer amounts and a constant-product price curve. A 0.30% fee stays in the
+pool. The contract enforces the reviewed minimum (at most 0.5% below the quote)
+and a five-minute deadline. A large trade can move the price substantially
+even if it executes at the quoted rate. Use the app to deposit funds. Direct
+token transfers to the pool do not increase its tracked reserves.
