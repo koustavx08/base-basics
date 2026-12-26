@@ -1,6 +1,7 @@
 mod counter;
 mod moonbyte;
 mod orbitals;
+mod pool;
 mod transfer;
 
 use axum::{
@@ -108,6 +109,12 @@ async fn serve(port: u16) -> std::io::Result<()> {
     let app = Router::new()
         .route("/api/block", get(block))
         .route("/api/balance/{account}", get(balance))
+        .route("/api/pool", post(pool::prepare))
+        .route("/api/pool/{pool}/state/{owner}", get(pool::snapshot))
+        .route(
+            "/Moonpool.sol",
+            get(async || include_str!("../contracts/Moonpool.sol")),
+        )
         .route("/api/orbitals", post(orbitals::prepare))
         .route("/api/orbitals/{contract}", get(orbitals::collection))
         .route("/api/orbitals/{contract}/{id}", get(orbitals::metadata))
