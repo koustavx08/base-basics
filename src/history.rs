@@ -4,12 +4,75 @@ use axum::{
     extract::{Path, State},
 };
 use serde_json::{Value, json};
+use sha3::{Digest, Keccak256};
+use std::sync::LazyLock;
 
 const INDEX: &str = "https://base-sepolia.blockscout.com/api/v2/addresses";
+static INCREMENTED: LazyLock<String> =
+    LazyLock::new(|| format!("0x{:x}", Keccak256::digest(b"Incremented(address,uint256)")));
 const UNAVAILABLE: Error = (
     StatusCode::BAD_GATEWAY,
     "History is unavailable. Retry or check BaseScan.",
 );
+
+// A relayer may send the outer transaction. The contract logs msg.sender
+// in the indexed address topic, with the new count in the data word.
+fn increment(log: &Value, contract: &str) -> Option<Value> {
+    let emitter = log["address"]["hash"].as_str()?;
+    let hash = log["transaction_hash"].as_str()?;
+    let caller = log["topics"][1].as_str()?;
+    let word = log["data"].as_str()?;
+    if !emitter.eq_ignore_ascii_case(contract)
+        || log["topics"][0] != *INCREMENTED
+        || !hex_data(hash, 32)
+        || !hex_data(caller, 32)
+        || !caller.starts_with("0x000000000000000000000000")
+        || !hex_data(word, 32)
+    {
+        return None;
+    }
+    let count = crate::quantity(&log["data"]).ok()?;
+    let from = format!("0x{}", &caller[26..]);
+    Some(json!({
+        "hash": hash, "from": from, "to": emitter,
+        "kind": "increment", "status": "Confirmed",
+        "count": count.to_string(), "time": log["block_timestamp"].as_str()?,
+        "block": log["block_number"].as_u64()?,
+    }))
+}
+
+pub async fn events(
+    State(client): State<Client>,
+    Path(contract): Path<String>,
+) -> Result<Json<Vec<Value>>, Error> {
+    crate::counter::verify(&client, &contract).await?;
+    logs(&client, &contract, &INCREMENTED, increment).await
+}
+
+async fn logs(
+    client: &Client,
+    contract: &str,
+    topic: &str,
+    decode: fn(&Value, &str) -> Option<Value>,
+) -> Result<Json<Vec<Value>>, Error> {
+    let result = client
+        .get(format!("{INDEX}/{contract}/logs"))
+        .query(&[("topic", topic)])
+        .send()
+        .await
+        .map_err(|_| UNAVAILABLE)?
+        .error_for_status()
+        .map_err(|_| UNAVAILABLE)?
+        .json::<Value>()
+        .await
+        .map_err(|_| UNAVAILABLE)?;
+    let logs = result["items"].as_array().ok_or(UNAVAILABLE)?;
+    Ok(Json(
+        logs.iter()
+            .filter_map(|log| decode(log, contract))
+            .collect(),
+    ))
+}
 
 // The node can look up a transaction by hash, but discovering incoming
 // transfers for an address requires an index. Only expose the fields we use.

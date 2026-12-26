@@ -154,6 +154,7 @@ async fn serve(port: u16) -> std::io::Result<()> {
         )
         .route("/api/counter", post(counter::prepare))
         .route("/api/counter/{contract}", get(counter::count))
+        .route("/api/counter/{contract}/events", get(history::events))
         .route(
             "/Counter.sol",
             get(async || include_str!("../contracts/Counter.sol")),
