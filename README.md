@@ -208,3 +208,47 @@ node contracts/compile.cjs
 node contracts/previews.cjs
 cargo run
 ```
+
+## Verify
+
+```sh
+cargo fmt --check
+cargo test --locked
+cargo clippy --all-targets --locked -- -D warnings
+```
+
+For an optional browser test, start the app, then run the following in another terminal with Playwright CLI and Chrome installed.
+
+```sh
+playwright-cli -s=basebasics open about:blank --browser=chrome
+playwright-cli -s=basebasics run-code --filename=tests/wallet.js
+playwright-cli -s=basebasics close
+```
+
+The browser test simulates a wallet, balances and receipts. It exercises the Rust transfer endpoint against the live testnet chain ID. An intentional invalid amount produces a 400 response. No transaction is broadcast by that test.
+
+Repeat in a fresh session with `tests/events.js` to check event ordering,
+filtering, duplicate removal and read-only counter links using sample data.
+
+To test mined transactions, start a disposable [Anvil](https://getfoundry.sh/anvil/) instance and the ignored Rust test server in separate terminals.
+
+```sh
+anvil --host 127.0.0.1 --port 18545 --chain-id 84532 --allow-origin http://127.0.0.1:13000 --silent
+cargo test --locked anvil_server -- --ignored --nocapture
+```
+
+Repeat the Playwright commands in a fresh browser session with `tests/local-chain.js`.
+The test uses port 13000 with a disposable provider and an empty activity index.
+Rust sends all RPC reads to Anvil. The test verifies a mined transfer, counter deployment,
+increment, storage, receipt status, Moonbyte deployment, one-time minting, exact
+token transfers and balances after a reload. It also deploys Orbitals, mints
+Ember, checks artwork and ownership, and tests rejection of a duplicate mint.
+It deploys Moonpool, checks exact approvals and revocation, funds the pool,
+swaps both ways and withdraws. It checks stale quotes, expiry, provider
+permissions and the reserve product after each swap.
+The UI retains Base Sepolia labels for this test.
+Use a fresh browser session with `tests/market.js` on the same local test server
+to check two wallets, escrow, cancellation, stale prices, allowance resets,
+payment, NFT ownership and both sides of a sale in Activity.
+Stop both test processes when finished.
+Never fund these disposable accounts on public networks.
