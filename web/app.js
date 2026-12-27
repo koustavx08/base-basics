@@ -578,6 +578,13 @@ if (pending || token.pending || nft.pending || pool.pending || market.pending ||
 }
 
 function openTab(tab, sharedAddress, asset) {
+  const dashboard = tab === 'studio';
+  $('.workspace').classList.toggle('overview', dashboard && !sharedAddress);
+  $('#dashboard').setAttribute('aria-current', dashboard ? 'page' : 'false');
+  for (const link of document.querySelectorAll('.shortcuts > a')) {
+    if (dashboard && link.hash === '#studio/' + sharedAddress) link.setAttribute('aria-current','page');
+    else link.removeAttribute('aria-current');
+  }
   $('#studio').hidden = tab !== 'studio';
   $('#dao').hidden = tab !== 'dao';
   $('#market').hidden = tab !== 'market';
@@ -645,6 +652,15 @@ function followLink() {
   openTab('activity');
 }
 window.addEventListener('hashchange', followLink);
+// Keep the selected tool in view when the shortcut list moves below the form.
+document.querySelector('.shortcuts').addEventListener('click', event => {
+  if (!event.target.closest('a') || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const panel = $('.panel');
+  panel.focus({preventScroll:true});
+  if (panel.getBoundingClientRect().top < 0 || matchMedia('(max-width: 960px)').matches) {
+    panel.scrollIntoView({block:'start'});
+  }
+});
 followLink();
 setInterval(() => {
   if (!document.hidden && !$('#activity').hidden && viewed()) {

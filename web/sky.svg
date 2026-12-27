@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 72" shape-rendering="crispEdges">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-116 0 244 72" shape-rendering="crispEdges">
   <defs>
     <path id="spark" d="M0-3h1v2h1v1h2v1H2v1H1v2H0V2h-1V1h-2V0h2v-1h1z"/>
     <g id="cloud">
@@ -8,6 +8,30 @@
       <path fill="#74aaff" d="M22 20v-2h6v-1h4v2h6v1zm31-1v-1h6v-1h4v2zm-12 4v-2h4v-2h5v2h7v2z"/>
     </g>
   </defs>
+  <g fill="#90c2ff">
+    <path d="M-103 13h1v1h-1zm23 19h2v2h-2zm9-24h1v1h-1zm19 10h1v1h-1zm17 24h2v2h-2zm29-37h2v2h-2zm11 42h1v1H5zM-55 53h1v1h-1zm32-41h1v1h-1z"/>
+    <use href="#spark" transform="translate(-63 39) scale(.65)"/>
+    <use href="#spark" transform="translate(-5 36) scale(.7)"/>
+  </g>
+  <g fill="#fff">
+    <use href="#spark" transform="translate(-83 22) scale(.8)"/>
+    <use href="#spark" x="-43" y="9"/>
+    <use href="#spark" transform="translate(-94 45) scale(.45)"/>
+    <path d="M-58 29h1v1h-1zM-14 45h1v1h-1zM-33 55h1v1h-1zM-74 51h1v1h-1z"/>
+  </g>
+  <g transform="translate(-21 26)">
+    <path fill="#a9ceff" d="M-4-11h8v1h2v1h2v1h1v2h1v2h1v8h-1v2H9v2H8v1H6v1H4v1h-8v-1h-2V9h-2V8h-1V6h-1V4h-1v-8h1v-2h1v-2h1v-1h2v-1h2z"/>
+    <path fill="#788aff" d="M1-10h5v1h2v1h1v2h1v2h1v8h-1v2H9v2H8v1H6v1H4v1h-8v-1h-2V9h-2V8h-1V6h5V5h4V4h3V2h2V0h1v-6H5v-2H3v-1H1z"/>
+    <path fill="#4a5fe7" d="M10-3h1v7h-1v2H9v2H8v1H6v1H4v1h-8v-1h-2V9h-1V8h7V7h4V6h3V4h1V1h2z"/>
+    <path fill="#e1eeff" d="M-9-3v-3h1v-1h1v-1h2v-1h5v1h-2v1h-2v1h-2v2h-1v1z"/>
+    <path fill="#c3dcff" d="M-11 1h-2v1h-2v1h-2v2h-2v2h-1v2h2V7h2V5h2V4h2V3h1zM9-6h3v-1h6v1h2v-2h-2v-1h-6v1H8z"/>
+    <path fill="#fff" d="M-20 9h2V8h6V7h4V6h3V5h3V4h2V3h3V2h2V1h2V0h2v-1h2v-1h2v-1h2v-1h2v-1h1v-1h2v2h-2v2h-2v1h-2v1h-2v1h-2v1H8v1H6v1H4v1H2v1h-3v1h-3v1h-3v1h-4v1h-7v-1z"/>
+  </g>
+  <g opacity=".42">
+    <use href="#cloud" transform="translate(-75 63) scale(.5)"/>
+    <use href="#cloud" transform="translate(-47 51) scale(.76)"/>
+  </g>
+  <use href="#cloud" transform="translate(-40 62) scale(.87)"/>
 
   <g fill="#b9dbff">
     <use href="#spark" x="31" y="18"/><use href="#spark" x="109" y="35"/>
@@ -18,7 +42,7 @@
     <path d="M44 6h2v2h-2zm21 16h2v2h-2zM33 36h2v2h-2zm58-10h2v2h-2z"/>
   </g>
   <g opacity=".5">
-    <use href="#cloud" transform="translate(6 51) scale(.65)"/>
+    <use href="#cloud" transform="translate(6 51) scale(.95)"/>
     <use href="#cloud" transform="translate(52 59) scale(.78)"/>
     <use href="#cloud" transform="translate(97 41) scale(.68)"/>
   </g>

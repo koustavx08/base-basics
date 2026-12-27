@@ -15,7 +15,7 @@ const field = (key,label,value='',numeric=true) => `<label>${label}<input name="
 const card = (title,content) => `<article><h3>${title}</h3>${content}</article>`;
 const line = (title,value) => `<div class="metric"><span>${title}</span><strong>${value}</strong></div>`;
 const clock = end => `<span data-end="${end}"></span>`;
-const jump = (key,label) => `<a href="#studio/${key}">${label} →</a>`;
+const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
 const now = () => Math.floor(Date.now()/1000);
 const txKey = 'base-basics:84532:suite:pending';
 
@@ -44,11 +44,11 @@ export function studio({api,explorer,account,viewed,run,connect,dialog,notice,su
   function dashboard(){
     const held = s.owners.map((a,i)=>mine(a)?i+1:0).filter(Boolean);
     const activity = new Set(events.map(e=>e.hash)).size;
-    return `<div class="stats">${line('Available MBYT',amount(s.balance))}${line('Staked MBYT',amount(s.position.amount))}${line('Orbitals',held.length)}</div>
+    return `${owner===zero?'':`<div class="stats">${line('Available MBYT',amount(s.balance))}${line('Staked MBYT',amount(s.position.amount))}${line('Orbitals',held.length)}</div>`}
       ${held.length?'<div class="owned">'+held.map(planetImg).join('')+'</div>':''}
-      <div class="launcher">${Object.entries(pages).map(([k,[name,detail]],i)=>`<a href="#studio/${k}"><svg><use href="#${['moon','clock','cube','wallet','send-icon','drop','refresh','up','sun'][i]}"/></svg>${name}<small>${k==='drops'&&s.gift?mb(s.gift)+' ready':detail}</small></a>`).join('')}</div>
-      ${card('Recent dashboard activity',line('Transactions',activity)+line('Reward claims',events.filter(e=>e.title==='Claim rewards').length)+log(events))}
-      <p>Includes recent MoonSuite events for this address. <a href="#activity">Full activity →</a></p>`;
+      <div class="launcher">${Object.entries(pages).map(([k,[name,detail]],i)=>`<a href="#studio/${k}">${icon(['moon','clock','cube','wallet','send-icon','drop','refresh','up','sun'][i])}<span>${name}<small>${k==='drops'&&s.gift?mb(s.gift)+' ready':detail}</small></span>${icon('chevron')}</a>`).join('')}</div>
+      ${owner===zero?'':card('Recent dashboard activity',line('Transactions',activity)+line('Reward claims',events.filter(e=>e.title==='Claim rewards').length)+log(events))}
+      <p>${owner===zero?'View a public address without connecting.':'Includes recent MoonSuite events for this address.'} <a href="#activity">Full activity ${icon('forward')}</a></p>`;
   }
   function vault(){
     const position=s.position;
@@ -157,12 +157,13 @@ export function studio({api,explorer,account,viewed,run,connect,dialog,notice,su
     root.querySelectorAll('button').forEach(b=>b.disabled=busy||!!pending||b.hasAttribute('data-off'));
   }
   function draw(preserve=true){
+    const focused=root.contains(document.activeElement)?document.activeElement:null;
     const drafts=preserve?[...root.querySelectorAll('[name]')].map(f=>[f.name,f.value]):[];
     const title=mode?pages[mode][0]:signed()&&profile.name?esc(profile.name):'Dashboard';
     const views={vault,auctions,treasury,profile:profileView,pocket,drops,pilot,bridge:bridgeView,race};
-    root.innerHTML=`<div class="heading">${mode?'<a href="#studio">← Dashboard</a>':''}<h2>${title}</h2>${btn('refresh','Refresh')}</div>
+    root.innerHTML=`<div class="heading">${mode?'<a href="#studio">Dashboard</a>'+icon('chevron'):''}<h2>${title}</h2>${btn('refresh',icon('refresh')+'Refresh')}</div>
       <div class="feedback" role="status"></div>
-      ${!account()?btn('connect','Connect wallet')+'<p>'+(owner===zero?'Connect to see your balances.':'Viewing '+link(owner))+'</p>':''}
+      ${!account()?'<p class="identity">'+(owner===zero?'Connect to see your balances.':'Viewing '+link(owner))+btn('connect','Connect wallet')+'</p>':''}
       ${mode?views[mode]():dashboard()}
       ${s.allowance?'<p>Current approval · '+mb(s.allowance)+' '+btn('revoke','Revoke')+'</p>':''}
       <div class="suite-foot">MoonSuite ${link(net.hub)} · <a href="/MoonSuite.sol" target="_blank">Source ↗</a> · Sponsor ${sponsored?'enabled':'offline'}</div>`;
@@ -173,6 +174,12 @@ export function studio({api,explorer,account,viewed,run,connect,dialog,notice,su
     feedback(last);
     tick();
     render(busy);
+    if(preserve&&focused){
+      const next=[...root.querySelectorAll('button,a,input,select,textarea')].find(el=>
+        focused.name?el.name===focused.name:focused.href?el.href===focused.href:
+        focused.dataset.act&&el.dataset.act===focused.dataset.act);
+      next?.focus({preventScroll:true});
+    }
     if(mode==='bridge')checkBridge();
   }
   function feedback(text){

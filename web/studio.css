@@ -1,19 +1,23 @@
-#dashboard { color:white; margin-left:8px; padding:10px 13px; font-size:14px; background:#1438b999; border:1px solid #ffffff60; border-radius:10px; vertical-align:middle }
+#dashboard { color:white; margin-left:8px; padding:10px 15px; font-size:14px; font-weight:570; background:#123dc7; border:1px solid #ffffff80; border-radius:10px; height:43px }
 #connect, #dashboard { vertical-align:middle }
-#dashboard { height:43px }
-#dashboard:hover { background:#103fd7 }
-#dashboard svg { width:15px }
-#studio { padding:24px; overflow-wrap:anywhere; font-size:14px }
+#dashboard:is(:hover,[aria-current=page]) { background:#082c9c; border-color:white }
+#dashboard svg { width:17px }
+.workspace.overview { grid-template-columns:minmax(0,1fr) }
+.overview .shortcuts { display:none }
+.overview .tools { justify-content:flex-start; gap:clamp(18px,3.5vw,52px) }
+#studio { padding:24px var(--gutter); overflow-wrap:anywhere; font-size:14px }
 #studio a { color:var(--blue) }
 #studio a:hover { text-decoration:underline }
 #studio .heading, #studio .metric, #studio .pager, #studio .event, #studio .runway { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
-#studio .heading { margin-bottom:16px }
-#studio h2 { flex:1; letter-spacing:-.04em }
-#studio article { margin:16px 0; padding:16px; background:var(--field); border:1px solid var(--line); border-radius:14px }
-#studio h3 { font-size:16px; margin:0 0 12px }
+#studio .heading { margin-bottom:16px; gap:6px }
+#studio .heading > svg { width:16px; color:var(--muted) }
+#studio h2 { flex:1; min-width:8ch }
+#studio article { margin:20px 0 0; padding:20px 0; border-top:1px solid var(--line) }
+#studio article + article { margin-top:0 }
+#studio h3 { font-size:17px; letter-spacing:-.02em; margin:0 0 12px }
 #studio p, #studio small, #studio .suite-foot, #studio .metric span { color:var(--muted); font-weight:460 }
 #studio p { line-height:1.55; margin:12px 0 }
-#studio .suite-foot { margin-top:20px; font-size:12px }
+#studio .suite-foot { margin-top:8px; padding-top:16px; border-top:1px solid var(--line); font-size:13px }
 #studio .metric { margin:8px 0; font-variant-numeric:tabular-nums }
 #studio .metric strong { font-weight:600; max-width:100% }
 #studio #earned { color:var(--blue) }
@@ -23,16 +27,24 @@
 #studio input:focus { border-color:var(--blue); box-shadow:0 0 0 2px #175aff25 }
 #studio button { margin:12px 8px 0 0; color:white; background:#174ef5; font-weight:570; padding:10px 15px; border-radius:9px }
 #studio button:hover:enabled { background:#103fd7 }
-#studio button:disabled { opacity:.48 }
-#studio .pager button, #studio .heading button { margin:0; color:var(--blue); background:var(--surface); padding:8px; border:1px solid var(--edge); font-size:13px }
+#studio button:disabled { background:var(--disabled); color:var(--inactive) }
+#studio .pager button, #studio .heading button, #studio .identity button { margin:0; color:var(--blue); background:var(--surface); padding:8px 12px; min-height:40px; border:1px solid var(--edge); font-size:13px }
+#studio .identity { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap }
+#studio .identity button:hover { background:var(--highlight) }
+#studio .heading button svg { width:15px }
+#studio .pager button:disabled { color:var(--muted); background:var(--field) }
 #studio .pager button:enabled:hover, #studio .heading button:enabled:hover { background:var(--page) }
-#studio .stats, #studio .launcher { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
-#studio .stats { background:var(--page); border-radius:12px; padding:12px; margin-bottom:16px }
-#studio .stats .metric { display:grid; gap:3px; margin:0; font-size:12px }
-#studio .stats strong { font-size:18px }
-#studio .launcher a { display:flex; flex-direction:column; align-items:start; padding:14px; border:1px solid var(--line); border-radius:12px; font-weight:620; color:var(--ink); gap:4px; min-width:0 }
-#studio .launcher svg { color:var(--blue); margin-bottom:9px; height:21px; width:21px }
-#studio .launcher a:hover { border-color:var(--blue); background:var(--field); text-decoration:none }
+#studio .stats, #studio .launcher { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); column-gap:24px }
+#studio .stats { padding:12px 0; margin-bottom:16px }
+#studio .stats .metric { display:grid; gap:3px; margin:0; font-size:14px }
+#studio .stats strong { font-size:22px }
+#studio .launcher { margin:20px 0; border-block:1px solid var(--line) }
+#studio .launcher a { display:grid; grid-template-columns:24px 1fr 16px; padding:18px 10px; border-radius:0; font-weight:610; font-size:16px; color:var(--ink); gap:12px; min-width:0 }
+#studio .launcher a:nth-child(n+4) { border-top:1px solid var(--line) }
+#studio .launcher svg { color:var(--blue); height:21px; width:21px }
+#studio .launcher svg:last-child { color:var(--muted); width:16px }
+#studio .launcher a:hover { color:var(--blue); background:var(--highlight); text-decoration:none }
+#studio .launcher small { font-size:13px; margin-top:3px }
 #studio .event { padding:12px 0; border-top:1px solid var(--line); font-size:13px }
 #studio small { display:block; font-size:12px }
 #studio .worlds, #studio .owned { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:7px; margin-bottom:16px }
@@ -44,17 +56,24 @@
 #studio .runway div { flex:1; text-align:center }
 #studio progress { display:block; width:100%; margin-top:8px; accent-color:#64eac2 }
 #details { max-height:52vh; overflow:auto }
-@media(max-width:540px) {
-  #studio { padding:16px }
+@media(max-width:800px) {
   #studio .launcher { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #studio .launcher a:nth-child(3) { border-top:1px solid var(--line) }
+}
+@media(max-width:650px) {
+  .overview .tools { gap:0; justify-content:space-between }
+  #studio .launcher { grid-template-columns:minmax(0,1fr) }
+  #studio .launcher a { padding:12px 4px; font-size:15px }
+  #studio .launcher a:nth-child(2) { border-top:1px solid var(--line) }
+  #studio { padding:16px }
   #studio .stats { grid-template-columns:1fr }
   #studio .stats .metric { display:flex; font-size:13px }
   #studio .stats strong { font-size:15px }
-  #studio article { padding:12px }
-  #studio .heading { gap:8px }
+  #studio article { padding:16px 0 }
+  #studio .heading { gap:3px }
   #studio .heading a { font-size:12px }
   #studio h2 { font-size:17px }
   #dashboard { padding:10px; font-size:13px; gap:5px; margin-left:4px; height:41px }
-  #studio .launcher a:last-child { grid-column:1/-1 }
+  #studio .heading button svg { display:none }
 }
-@media(max-width:375px){ #dashboard svg { display:none } #dashboard { padding:10px 6px } }
+@media(max-width:390px){ #dashboard svg { display:none } #dashboard { padding:10px 8px } }
