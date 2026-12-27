@@ -5,7 +5,7 @@ import {PrivyProvider, useLogin, usePrivy, useWallets, getEmbeddedConnectedWalle
 import {baseSepolia, sepolia} from 'viem/chains';
 
 const config = {
-  loginMethods: ['email', 'google'],
+  // Follow the dashboard so a disabled OAuth method never becomes a dead button.
   appearance: {accentColor:'#174ef5', theme:document.documentElement.classList.contains('dark')?'dark':'light'},
   defaultChain: baseSepolia,
   supportedChains: [baseSepolia, sepolia],

@@ -263,8 +263,8 @@ async function connectPrivy(resume=false) {
 function connect() {
   if (!privyApp) return connectBrowser();
   dialog('Connect wallet',
-    'Choose your browser wallet for existing MBYT and NFTs. Email or Google opens a separate test wallet with Privy.',
-    'Continue with email or Google',()=>connectPrivy());
+    'Use your browser wallet for existing MBYT and NFTs. Signing in through Privy opens a separate test wallet.',
+    'Sign in with Privy',()=>connectPrivy());
   $('#browser-login').hidden=false;
   $('#browser-login').focus();
 }

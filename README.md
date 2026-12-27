@@ -22,7 +22,8 @@ No Node installation, API key, seed phrase or configuration file is needed to ru
 ## Optional email and Google wallets
 
 Browser wallets work independently of Privy. With a public Privy App ID,
-**Connect wallet** also offers email and Google. The embedded wallet has
+**Connect wallet → Sign in with Privy** offers the methods enabled in your
+Privy dashboard. Enable email and Google there. The embedded wallet has
 its own address. Select your original browser wallet to access existing
 assets. The app requests no credentials and keeps its SIWE session separate
 from Privy login. Sign out of Privy through the connected address button.
