@@ -10,6 +10,12 @@ const explorer = 'https://sepolia.basescan.org';
 const same = (a, b) => !!a && a.toLowerCase() === b?.toLowerCase();
 const providers = new Map();
 let provider;
+const {privyApp,privyClient} = document.documentElement.dataset;
+const loginKey = 'base-basics:privy:login';
+const oauth = new URLSearchParams(location.search);
+const resumePrivy = privyApp && oauth.has('privy_oauth_state') &&
+  Date.now() - Number(sessionStorage.getItem(loginKey)) < 600000;
+let embedded;
 window.addEventListener('eip6963:announceProvider', ({ detail }) => {
   if (detail?.provider?.request && detail.info?.name) providers.set(detail.provider, detail.info.name);
 });
@@ -85,10 +91,11 @@ async function run(action) {
 
 function dialog(title, details, label, action, copy = false) {
   $('#providers').hidden = true;
+  $('#browser-login').hidden = true;
   $('#dialog-title').textContent = title;
   $('#details').textContent = details;
   $('#copy-address').hidden = !copy;
-  $('#renew-account').hidden = !copy;
+  $('#renew-account').hidden = !copy || !!embedded;
   $('#action').textContent = label;
   $('#action').onclick = () => {
     $('dialog').close();
@@ -207,12 +214,12 @@ $('#renew-account').onclick = () => {
   run(renewAccess);
 };
 
-function connect() {
+function connectBrowser() {
   window.dispatchEvent(new Event('eip6963:requestProvider'));
   const wallets = [...providers.keys()];
   if (!wallets.length && window.ethereum?.request) wallets.push(window.ethereum);
   if (!wallets.length) {
-    dialog('Browser wallet needed', 'Open this page in a browser with an Ethereum wallet such as MetaMask or Rabby. Enable the extension, then try again.', 'Try again', connect);
+    dialog('Browser wallet needed', 'Open this page in a browser with an Ethereum wallet such as MetaMask or Rabby. Enable the extension, then try again.', 'Try again', connectBrowser);
     return;
   }
   if (wallets.length === 1) return authorize(wallets[0]);
@@ -223,9 +230,62 @@ function connect() {
   choices.focus();
 }
 
+async function connectPrivy(resume=false) {
+  notice('Opening Privy…');
+  if (!resume) sessionStorage.setItem(loginKey,String(Date.now()));
+  let session;
+  try {
+    const [{openPrivy},{embeddedProvider}]=await Promise.all([import('/privy.js'), import('/embedded.js')]);
+    session=await openPrivy({
+      appId:privyApp, clientId:privyClient, resume,
+      onDisconnect(){
+        if (!session || embedded!==session) return;
+        embedded=null;
+        disconnected();
+        notice('Your Privy session ended. Connect again to continue.');
+      }
+    });
+    const selected=await embeddedProvider(session);
+    embedded=session;
+    await authorize(selected);
+  } catch(error) {
+    if (session) {
+      embedded=null;
+      await session.logout().catch(()=>{});
+    }
+    if (error instanceof TypeError) throw Error('Could not load Privy. Try again or choose a browser wallet.');
+    throw error;
+  } finally {
+    sessionStorage.removeItem(loginKey);
+  }
+}
+
+function connect() {
+  if (!privyApp) return connectBrowser();
+  dialog('Connect wallet',
+    'Choose your browser wallet for existing MBYT and NFTs. Email or Google opens a separate test wallet with Privy.',
+    'Continue with email or Google',()=>connectPrivy());
+  $('#browser-login').hidden=false;
+  $('#browser-login').focus();
+}
+
+$('#browser-login').onclick = () => {
+  $('dialog').close();
+  run(connectBrowser);
+};
+async function disconnectWallet(){
+  const session=embedded;
+  embedded=null;
+  provider?.removeListener?.('accountsChanged',accountsChanged);
+  provider?.removeListener?.('disconnect',disconnected);
+  provider=undefined;
+  setAccount();
+  await Promise.all([api('session',{action:'logout'}),session?.logout()]);
+}
+
 $('#connect').onclick = () => {
   if (!account) return run(connect);
-  dialog('Connected wallet', account + '\n\nBalance on Base Sepolia: ' + ($('#amount').title || 'Unavailable'), 'Disconnect from app', () => setAccount(), true);
+  dialog(embedded?'Privy wallet':'Connected wallet', account + '\n\nBalance on Base Sepolia: ' + ($('#amount').title || 'Unavailable'), embedded?'Sign out of Privy':'Disconnect from app', disconnectWallet, true);
 };
 $('#refresh-balance').onclick = () => run(refreshBalance);
 $('#copy-address').onclick = async () => {
@@ -661,7 +721,12 @@ document.querySelector('.shortcuts').addEventListener('click', event => {
     panel.scrollIntoView({block:'start'});
   }
 });
-followLink();
+if (resumePrivy) {
+  run(()=>connectPrivy(true)).finally(()=>{
+    window.history.replaceState(null,'',location.pathname+location.hash);
+    followLink();
+  });
+} else followLink();
 setInterval(() => {
   if (!document.hidden && !$('#activity').hidden && viewed()) {
     loadHistory();

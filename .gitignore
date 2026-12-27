@@ -1,4 +1,5 @@
 /target/
+/public/privy.js
 /.playwright-cli/
 /.vercel/
 node_modules/

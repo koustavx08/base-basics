@@ -5,6 +5,7 @@ mod market;
 mod moonbyte;
 mod orbitals;
 mod pool;
+mod privy;
 mod session;
 mod studio;
 mod transfer;
@@ -13,7 +14,6 @@ use axum::{
     Json, Router,
     extract::{Path, State},
     http::{StatusCode, header::CONTENT_TYPE},
-    response::Html,
     routing::{get, post},
 };
 use reqwest::Client;
@@ -109,7 +109,17 @@ pub fn router() -> Router {
         .build()
         .expect("HTTP client");
     Router::new()
-        .route("/", get(async || Html(include_str!("../web/index.html"))))
+        .route("/", get(privy::index))
+        .route("/privy.js", get(privy::sdk))
+        .route(
+            "/embedded.js",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/embedded.js"),
+                )
+            }),
+        )
         .route(
             "/app.js",
             get(async || {

@@ -19,6 +19,31 @@ Open [http://127.0.0.1:3000](http://127.0.0.1:3000) in a browser with an
 The server embeds the web files at compile time. Restart it after editing.
 No Node installation, API key, seed phrase or configuration file is needed to run the app.
 
+## Optional email and Google wallets
+
+Browser wallets work independently of Privy. With a public Privy App ID,
+**Connect wallet** also offers email and Google. The embedded wallet has
+its own address. Select your original browser wallet to access existing
+assets. The app requests no credentials and keeps its SIWE session separate
+from Privy login. Sign out of Privy through the connected address button.
+
+1. In the [Privy dashboard](https://dashboard.privy.io), create an app, enable email and Google login, and allow the exact app origin. Production uses `https://base-basics.vercel.app`. For development use a test app with `http://127.0.0.1:3000` allowed.
+2. Build the optional browser bundle from the project root. Use Node 24 with npm. Rebuild before deploying from a fresh checkout. The generated `public/privy.js` is excluded from Git.
+
+   ```sh
+   npm ci --prefix privy --ignore-scripts
+   npm run --prefix privy build
+   ```
+
+3. Set `PRIVY_APP_ID` to the **public** App ID in your shell before starting Cargo and in Vercel before deploying. Set `PRIVY_CLIENT_ID` only if using a specific web client. Never put an app secret in either setting. Without a valid ID the site keeps the original browser-wallet flow and restrictive content policy.
+4. Start `cargo run --locked`. In a separate fresh Playwright CLI session, run `tests/privy.js` to test the chooser and provider adapter with a simulated login and no transactions. Real email and Google login require the configured Privy app.
+
+The [Privy SDK entry](privy/login.jsx) loads only on explicit selection
+or the return from a requested OAuth login. It uses the [React SDK](https://docs.privy.io/basics/react/setup)
+for Privy's UI. [The adapter](web/embedded.js) limits network switching
+to Base Sepolia and Ethereum Sepolia. Existing wallet review steps and
+testnet restrictions still apply. Keep wallet warnings enabled.
+
 ## Run on Vercel
 
 The [Vercel entry point](api/axum.rs) and the [local server](src/main.rs)

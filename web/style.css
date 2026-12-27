@@ -277,6 +277,8 @@ h2 { margin: 0; font-size: 21px; letter-spacing:-.025em; line-height:1.3; font-w
 .wallet-tools { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
 .wallet-tools:has(#copy-address:not([hidden])) { margin-bottom: 18px; }
 #copy-address { margin-left: 0; }
+#browser-login { width:100%; height:48px; margin:0 0 8px; border:1px solid var(--edge); border-radius:11px; font-weight:580; }
+#browser-login:hover { background:var(--highlight); }
 .renew { color: var(--blue); font-size: 14px; font-weight: 550; }
 .renew:hover { text-decoration: underline; text-underline-offset: 3px; }
 #renew-access { margin-left: 5px; padding: 8px 12px; border: 1px solid var(--edge); background: var(--surface); }
