@@ -1,0 +1,60 @@
+#dashboard { color:white; margin-left:8px; padding:10px 13px; font-size:14px; background:#1438b999; border:1px solid #ffffff60; border-radius:10px; vertical-align:middle }
+#connect, #dashboard { vertical-align:middle }
+#dashboard { height:43px }
+#dashboard:hover { background:#103fd7 }
+#dashboard svg { width:15px }
+#studio { padding:24px; overflow-wrap:anywhere; font-size:14px }
+#studio a { color:var(--blue) }
+#studio a:hover { text-decoration:underline }
+#studio .heading, #studio .metric, #studio .pager, #studio .event, #studio .runway { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap }
+#studio .heading { margin-bottom:16px }
+#studio h2 { flex:1; letter-spacing:-.04em }
+#studio article { margin:16px 0; padding:16px; background:var(--field); border:1px solid var(--line); border-radius:14px }
+#studio h3 { font-size:16px; margin:0 0 12px }
+#studio p, #studio small, #studio .suite-foot, #studio .metric span { color:var(--muted); font-weight:460 }
+#studio p { line-height:1.55; margin:12px 0 }
+#studio .suite-foot { margin-top:20px; font-size:12px }
+#studio .metric { margin:8px 0; font-variant-numeric:tabular-nums }
+#studio .metric strong { font-weight:600; max-width:100% }
+#studio #earned { color:var(--blue) }
+#studio .feedback:not(:empty) { background:var(--page); border-radius:10px; padding:12px; margin-bottom:14px }
+#studio label { display:block; margin-top:14px }
+#studio input, #studio textarea, #studio select { display:block; background:var(--surface); border:1px solid var(--edge); border-radius:9px; padding:11px; width:100%; height:auto; margin-top:5px; font:inherit; font-size:16px; color:var(--ink); resize:vertical }
+#studio input:focus { border-color:var(--blue); box-shadow:0 0 0 2px #175aff25 }
+#studio button { margin:12px 8px 0 0; color:white; background:#174ef5; font-weight:570; padding:10px 15px; border-radius:9px }
+#studio button:hover:enabled { background:#103fd7 }
+#studio button:disabled { opacity:.48 }
+#studio .pager button, #studio .heading button { margin:0; color:var(--blue); background:var(--surface); padding:8px; border:1px solid var(--edge); font-size:13px }
+#studio .pager button:enabled:hover, #studio .heading button:enabled:hover { background:var(--page) }
+#studio .stats, #studio .launcher { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+#studio .stats { background:var(--page); border-radius:12px; padding:12px; margin-bottom:16px }
+#studio .stats .metric { display:grid; gap:3px; margin:0; font-size:12px }
+#studio .stats strong { font-size:18px }
+#studio .launcher a { display:flex; flex-direction:column; align-items:start; padding:14px; border:1px solid var(--line); border-radius:12px; font-weight:620; color:var(--ink); gap:4px; min-width:0 }
+#studio .launcher svg { color:var(--blue); margin-bottom:9px; height:21px; width:21px }
+#studio .launcher a:hover { border-color:var(--blue); background:var(--field); text-decoration:none }
+#studio .event { padding:12px 0; border-top:1px solid var(--line); font-size:13px }
+#studio small { display:block; font-size:12px }
+#studio .worlds, #studio .owned { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:7px; margin-bottom:16px }
+#studio img { width:100%; border-radius:9px; display:block }
+#studio .worlds button { padding:2px; display:block; font-size:12px; margin:0; color:var(--ink); background:transparent; min-width:0 }
+#studio .worlds button[aria-pressed=true] { outline:2px solid var(--blue) }
+#studio .runway { background:#10265a url(/sky.svg) center/cover; padding:14px; border-radius:12px; color:white; flex-wrap:nowrap }
+#studio .runway img { width:21% }
+#studio .runway div { flex:1; text-align:center }
+#studio progress { display:block; width:100%; margin-top:8px; accent-color:#64eac2 }
+#details { max-height:52vh; overflow:auto }
+@media(max-width:540px) {
+  #studio { padding:16px }
+  #studio .launcher { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #studio .stats { grid-template-columns:1fr }
+  #studio .stats .metric { display:flex; font-size:13px }
+  #studio .stats strong { font-size:15px }
+  #studio article { padding:12px }
+  #studio .heading { gap:8px }
+  #studio .heading a { font-size:12px }
+  #studio h2 { font-size:17px }
+  #dashboard { padding:10px; font-size:13px; gap:5px; margin-left:4px; height:41px }
+  #studio .launcher a:last-child { grid-column:1/-1 }
+}
+@media(max-width:375px){ #dashboard svg { display:none } #dashboard { padding:10px 6px } }

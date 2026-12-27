@@ -12,7 +12,8 @@ function compile(contract) {
     settings: {
       evmVersion: 'cancun',
       optimizer: { enabled: true, runs: 200 },
-      outputSelection: { '*': { '*': ['evm.bytecode.object', 'evm.deployedBytecode.object', 'evm.methodIdentifiers'] } }
+      ...(contract === 'MoonSuite' && {viaIR:true}),
+      outputSelection: { '*': { '*': ['abi','evm.bytecode.object', 'evm.deployedBytecode.object', 'evm.methodIdentifiers'] } }
     }
   }), {
     import: path => {
@@ -21,7 +22,7 @@ function compile(contract) {
     }
   }));
   for (const error of output.errors || []) console.error(error.formattedMessage);
-  if (!output.contracts) process.exit(1);
+  if (!output.contracts || output.errors?.some(error => error.severity === 'error')) process.exit(1);
   const evm = output.contracts[name][contract].evm;
   const artifact = {
     compiler: solc.version(),
@@ -34,6 +35,7 @@ function compile(contract) {
       artifact.safeTransferWithData = '0x' + selector;
     }
   }
+  if (contract === 'MoonSuite') artifact.abi = output.contracts[name][contract].abi;
   fs.writeFileSync(__dirname + '/' + contract + '.json', JSON.stringify(artifact, null, 2) + '\n');
 }
 compile('Counter');
@@ -42,3 +44,4 @@ compile('Orbitals');
 compile('Moonpool');
 compile('OrbitalMarket');
 compile('MoonDAO');
+compile('MoonSuite');

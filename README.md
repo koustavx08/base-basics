@@ -1,6 +1,6 @@
 # Base Basics
 
-[Open the hosted app](https://base-basics.vercel.app/)
+[Open the hosted app](https://base-basics.vercel.app/) · [Dashboard](https://base-basics.vercel.app/#studio) · [Activity](https://base-basics.vercel.app/#activity)
 
 A Rust dApp for practicing transfers and smart contracts on [Base Sepolia](https://docs.base.org/).
 Axum serves the app and talks to the public testnet RPC. A small JavaScript module
@@ -24,8 +24,8 @@ No Node installation, API key, seed phrase or configuration file is needed to ru
 The [Vercel entry point](api/axum.rs) and the [local server](src/main.rs)
 use the same [Axum router](src/lib.rs). The application runs as one Rust
 function, including the embedded browser files. Only the contents of
-`public/` are available as separate static files. The server prepares
-unsigned transactions and never needs a signing key.
+`public/` are available as separate static files. Your wallet signs your
+transactions. The optional sponsor uses a separate testnet key to pay gas.
 
 From the project root, run `vercel deploy --prod` with the Vercel CLI.
 The [upload exclusions](.vercelignore) keep local signing scripts, test
@@ -34,6 +34,59 @@ Open the assigned HTTPS address to share links outside localhost.
 Connect the test wallet on that origin and open any existing contracts
 by address. Wallet permissions and saved contracts are specific to each
 origin. The examples below use the local server URL.
+
+## Dashboard · stages 9–18
+
+Open **Dashboard** beside the wallet button. Connect to act or look up an
+address under Activity and return to Dashboard to explore its holdings.
+The dashboard uses [one deployment](contracts/network.json) of
+[MoonSuite](contracts/MoonSuite.sol) and a separate practice Moonpool.
+The older Token, NFTs and Swap tabs still support custom contracts.
+
+This is an unaudited testnet exercise. MBYT is freely minted per address.
+Do not treat rewards, governance votes, pool prices or forecasts as having
+real value. Use only disposable accounts and small test amounts.
+
+| Stage | What to try |
+| --- | --- |
+| 9 · [MoonVault](https://base-basics.vercel.app/#studio/vault) | Stake at least 1 MBYT. A funded reserve pays up to 1% over one hour. Claim without exiting or withdraw principal and accrued rewards together. |
+| 10 · [Auctions](https://base-basics.vercel.app/#studio/auctions) | Escrow an Orbital, set a reserve and choose a duration. A seller can cancel before the first bid. Outbid wallets recover funds separately. Anyone can settle after closing. |
+| 11 · [Treasury](https://base-basics.vercel.app/#studio/treasury) | Donate, propose a grant, lock one vote per wallet and recover it after five minutes. Approval requires more support than opposition and at least 1 MBYT in support. Payment requires available funds. |
+| 12 · [Profile](https://base-basics.vercel.app/#studio/profile) | Sign the five-minute Ethereum challenge for a one-hour session. Save a display name on this device. Sign out to clear the cookie. |
+| 13 · [Portfolio](https://base-basics.vercel.app/#studio) | Review ETH, available and staked MBYT, owned Orbitals, transaction counts and reward claims. Recent statistics use the latest page of MoonSuite events from Blockscout. Indexing may lag. |
+| 14 · [Pocket](https://base-basics.vercel.app/#studio/pocket) | Deposit MBYT to create a single-purpose smart wallet. Sign in, then sign one five-minute EIP-712 payment. The sponsor pays gas for the payment. Deposits and withdrawals need regular gas. |
+| 15 · [Airdrops](https://base-basics.vercel.app/#studio/drops) | Fund a drop for up to 50 addresses. An eligible address can claim its share once. Unclaimed funds remain reserved. |
+| 16 · [Pilot](https://base-basics.vercel.app/#studio/pilot) | Set a sale size, 1–10 sales and minimum ETH output per sale. A least-squares model fits the past five block quotes. On a flat or falling prediction the relay attempts a sale with a 0.5% slippage limit and the onchain floor. Sales have a 60-second cooldown and expire after an hour. Stop to recover unsold tokens. |
+| 17 · [Bridge](https://base-basics.vercel.app/#studio/bridge) | Deposit Ethereum Sepolia ETH to the same address on Base Sepolia using the [standard bridge](https://sepolia.etherscan.io/address/0xfd0Bf71F60660E2f608ed56e1659C450eB113120). Budget L1 gas. Check the Ethereum Sepolia receipt, then refresh the Base balance after delivery. This route is one-way. |
+| 18 · [Star Sprint](https://base-basics.vercel.app/#studio/race) | Host a prize or join with a different Orbital. Alternate 1–3 steps to reach 17. The challenger moves first. Resolve a three-minute timeout for the other player. Unmatched hosts can cancel. NFTs stay in their wallets. |
+
+For MBYT spending, approve the exact amount and repeat the action after
+confirmation. Revoke a mismatched allowance before approving a new amount.
+Check Activity before retrying any transaction. The bridge keeps its L1
+link separately.
+
+### Sponsorship and sessions
+
+The [Rust relay](src/studio.rs) signs only payments, settlements and Pilot
+sales for the pinned Base Sepolia hub. It checks the runtime, simulates gas,
+caps execution gas and sends zero ETH. Contract checks enforce Pocket signatures,
+nonces and sale budgets. The sponsor balance is finite and can be exhausted
+by other users. There is no automatic top-up.
+
+Keep a dashboard page visible for automatic auction settlement. Keep Pilot
+visible and signed in to run sales. The browser checks every 15 seconds when
+idle. Closing the page pauses these checks. An active plan still authorizes
+the sponsor within the contract limits until it expires or you stop it.
+
+For a hosted installation configure `MOON_SESSION` with a random secret of
+at least 32 bytes and `MOON_SPONSOR` with the dedicated disposable signer
+matching the deployed sponsor. Use sensitive production settings. Never
+upload a personal wallet key. Local sessions default to a process-specific
+secret and sponsorship is disabled without the matching signer. Session
+cookies are HttpOnly and SameSite Strict. Used challenge nonces are cached
+per process. A multi-instance deployment needs a shared nonce store for
+global replay prevention. Update the [origin allowlist](src/session.rs)
+when hosting on a new domain.
 
 ## Try a transfer
 
@@ -234,7 +287,7 @@ The public RPC receives the addresses and hashes you look up. Blockscout receive
 The app embeds [Counter.json](contracts/Counter.json), [Moonbyte.json](contracts/Moonbyte.json)
 [Orbitals.json](contracts/Orbitals.json), [Moonpool.json](contracts/Moonpool.json),
 [MoonDAO.json](contracts/MoonDAO.json)
-and [OrbitalMarket.json](contracts/OrbitalMarket.json).
+[OrbitalMarket.json](contracts/OrbitalMarket.json) and [MoonSuite.json](contracts/MoonSuite.json).
 After editing the Solidity source, regenerate the artifacts and restart the
 Rust server. The compiler is pinned to Solidity 0.8.30.
 
@@ -292,3 +345,20 @@ server to exercise two voters, closed polls, token recovery, duplicate vote
 rejection and proposal navigation. This test advances the local Anvil clock.
 Stop both test processes when finished.
 Never fund these disposable accounts on public networks.
+
+For the dashboard tests start a fresh local Anvil chain on the same port
+and chain ID. Run the first two commands before starting the Rust test
+server so it reads the generated local deployment. Use another terminal
+for the browser commands.
+
+```sh
+npm install --prefix target/buyer --ignore-scripts --no-save ethers@6.16.0
+node tests/suite.cjs
+cargo test --locked --lib anvil_server -- --ignored --nocapture
+playwright-cli -s=studio open about:blank --browser=chrome
+playwright-cli -s=studio resize 390 900
+playwright-cli -s=studio run-code --filename=tests/studio.js
+```
+
+The dashboard loads the bundled [ethers 6.16.0 browser module](web/ethers.min.js)
+under its [MIT license](web/ethers-LICENSE).

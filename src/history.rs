@@ -276,7 +276,7 @@ pub async fn pool_events(
     logs(&client, &pool, &TRADE, trade).await
 }
 
-async fn logs(
+pub(crate) async fn logs(
     client: &Client,
     contract: &str,
     topic: &str,

@@ -7,6 +7,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230000ff'/%3E%3C/svg%3E">
   <link rel="preload" as="font" href="/geist.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/studio.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -43,6 +44,7 @@
       </div>
       <div class="total"><span id="amount" aria-live="polite">—</span> ETH</div>
       <button id="connect"><svg><use href="#wallet"/></svg><span>Connect wallet</span></button>
+      <a href="#studio" id="dashboard">Dashboard <svg><use href="#up"/></svg></a>
       <div class="network"><i></i>Base Sepolia</div>
     </section>
     <noscript>Enable JavaScript to connect your browser wallet.</noscript>
@@ -58,6 +60,7 @@
         <button id="nft-tab" aria-controls="orbitals" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><ellipse cx="12" cy="12" rx="12" ry="3" transform="rotate(-29 12 12)"/></svg>NFTs</button>
         <button id="swap-tab" aria-controls="swap" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Swap</button>
       </div>
+      <section id="studio" hidden aria-label="Dashboard"></section>
       <section id="swap" hidden aria-label="Moonpool exchange">
         <div class="label">
           <h2>Moonpool</h2>

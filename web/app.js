@@ -1,4 +1,5 @@
 import { moonbyte } from './moonbyte.js';
+import { studio } from './studio.js';
 import { governance } from './dao.js';
 import { marketplace } from './market.js';
 import { moonpool } from './pool.js';
@@ -61,6 +62,7 @@ function updateControls() {
   pool.render(busy);
   market.render(busy);
   dao.render(busy);
+  suite.render(busy);
   $('#renew-access').disabled = busy;
   updateCounter();
   $('#submit').disabled = busy || !account || !$('#recipient').value.trim() || !$('#value').value.trim();
@@ -122,6 +124,7 @@ function setAccount(next, watch) {
   pool.changed();
   market.changed();
   dao.changed();
+  suite.changed();
   indexed = [];
   historyError = '';
   loading = false;
@@ -308,7 +311,7 @@ function transactionRow(tx, owner) {
   const flow = tx.eth && tx.tokens ? tx.eth + ' ETH · ' + tx.tokens + ' MBYT' :
     tx.input ? tx.input + (tx.kind === 'buy' ? ' ETH' : ' MBYT') :
     tx.tokens ? tx.tokens + ' MBYT' : '';
-  const action = daoAction || marketAction || poolAction || (tx.count ? 'Count increased to ' + tx.count :
+  const action = tx.kind === 'suite' ? tx.title : daoAction || marketAction || poolAction || (tx.count ? 'Count increased to ' + tx.count :
     tx.kind === 'nftDeploy' ? 'Orbitals deployment' :
     tx.kind === 'tokenDeploy' ? 'Moonbyte deployment' :
     tx.kind === 'deploy' ? 'Counter deployment' : tx.kind === 'increment' ? 'increment()' : '');
@@ -317,7 +320,8 @@ function transactionRow(tx, owner) {
   const value = tx.nft ? 'Orbitals #' + tx.amount : tx.amount + (tx.token ? ' MBYT' : ' ETH');
   summary.textContent = action || label + ' · ' + value;
   const detail = document.createElement('small');
-  const target = daoAction && tx.weight && tx.weight !== '0' ? tx.weight + ' MBYT' :
+  const target = tx.kind === 'suite' && tx.amount && tx.amount !== '0' ? tx.amount + ' MBYT' :
+    daoAction && tx.weight && tx.weight !== '0' ? tx.weight + ' MBYT' :
     marketAction && tx.price ? tx.price + ' MBYT' : poolAction && flow ? flow : tx.kind === 'mint' ? (tx.nft ? 'Collection ' : 'Moonbyte ') + short(tx.token) :
     tx.count ? (owner ? 'Contract ' + short(tx.to) : 'By ' + short(tx.from)) :
     action ? (tx.to ? 'Contract ' + short(tx.to) : 'Base Sepolia') :
@@ -360,15 +364,15 @@ function showHistory() {
 async function withEvents(direct, owner) {
   // Look up the open counter and recent deployments even after a fresh load.
   const sources = [['counter',contract,'deploy'], ['moonbyte',token.address,'tokenDeploy'], ['orbitals',nft.address,'nftDeploy'], ['pool',pool.address,'poolDeploy'], ['market',market.address,'marketDeploy'], ['dao',dao.address,'daoDeploy']];
-  const pages = await Promise.allSettled(sources.flatMap(([route,current,kind]) => {
+  const pages = await Promise.allSettled([api('suite/events'), ...sources.flatMap(([route,current,kind]) => {
     const deployed = direct.filter(tx => tx.kind === kind).map(tx => tx.to);
     const addresses = [current, ...deployed].filter(Boolean).map(address => address.toLowerCase());
     return [...new Set(addresses)].slice(0,3).map(address => api(route + '/' + address + '/events'));
-  }));
+  })]);
   const logs = pages.flatMap(page => page.status === 'fulfilled' ? page.value : [])
     .filter(event => same(owner, event.from) || same(owner, event.to));
   const hashes = new Set(logs.map(event => event.hash.toLowerCase()));
-  const trades = new Set(logs.filter(tx => (tx.eth && tx.tokens) || tx.price || tx.weight).map(tx => tx.hash.toLowerCase()));
+  const trades = new Set(logs.filter(tx => tx.kind === 'suite' || (tx.eth && tx.tokens) || tx.price || tx.weight).map(tx => tx.hash.toLowerCase()));
   const distinct = logs.filter(tx => !tx.token || !trades.has(tx.hash.toLowerCase()));
   const other = direct.filter(tx => !trades.has(tx.hash.toLowerCase()) &&
     (tx.kind !== 'increment' || !hashes.has(tx.hash.toLowerCase())));
@@ -387,7 +391,7 @@ async function loadHistory() {
     const result = await withEvents(direct, owner);
     if (owner !== viewed()) return;
     for (const tx of result) {
-      if (tx.status !== 'Pending' && ![pending,token.pending,nft.pending,pool.pending,market.pending,dao.pending].some(item => same(tx.hash,item?.hash))) {
+      if (tx.status !== 'Pending' && ![pending,token.pending,nft.pending,pool.pending,market.pending,dao.pending,suite.pending].some(item => same(tx.hash,item?.hash))) {
         submitted.delete(tx.hash.toLowerCase());
       }
     }
@@ -538,6 +542,7 @@ const nft = orbitals(walletUI);
 const pool = moonpool({...walletUI, token});
 const dao = governance({...walletUI,token});
 const market = marketplace({...walletUI, token, nft});
+const suite = studio({...walletUI, wallet, switchNetwork, same});
 let checking = false;
 async function checkReceipts() {
   if (checking) return;
@@ -555,6 +560,7 @@ async function checkReceipts() {
         if (tx === dao.pending) await dao.finish(tx, receipt);
         if (tx === market.pending) await market.finish(tx, receipt);
         if (tx === pool.pending) await pool.finish(tx, receipt);
+        if (tx === suite.pending) suite.finish(tx);
         showHistory();
         refreshBalance();
       } catch (error) {
@@ -572,6 +578,7 @@ if (pending || token.pending || nft.pending || pool.pending || market.pending ||
 }
 
 function openTab(tab, sharedAddress, asset) {
+  $('#studio').hidden = tab !== 'studio';
   $('#dao').hidden = tab !== 'dao';
   $('#market').hidden = tab !== 'market';
   for (const button of document.querySelectorAll('.tools button')) {
@@ -580,9 +587,10 @@ function openTab(tab, sharedAddress, asset) {
     button.setAttribute('aria-pressed', id === tab || (tab === 'dao' && id === 'moonbyte') || (tab === 'market' && id === 'orbitals'));
   }
   const fragment = tab === 'activity' ? '#activity' + (viewed() ? '/' + viewed() : '') :
-    tab === 'transfer' ? '' : '#' + tab;
+    tab === 'transfer' ? '' : tab === 'studio' && sharedAddress ? '#studio/' + sharedAddress : '#' + tab;
   window.history.replaceState(null, '', location.pathname + fragment);
   if (tab === 'dao') dao.open(sharedAddress,asset?.id,asset?.token);
+  if (tab === 'studio') suite.open(sharedAddress);
   if (tab === 'market') market.open(sharedAddress,asset);
   if (tab === 'swap') pool.open(sharedAddress, asset);
   if (tab === 'moonbyte') token.open(sharedAddress);
@@ -612,6 +620,8 @@ $('#lookup').onsubmit = event => {
   setAccount(null, address);
 };
 function followLink() {
+  const dashboard = /^#studio(?:\/([a-z]+))?$/.exec(location.hash);
+  if (dashboard) return openTab('studio',dashboard[1]);
   const newDao = /^#dao\/new\/(0x[0-9a-f]{40})$/i.exec(location.hash);
   if (newDao) return openTab('dao', null, {token:newDao[1]});
   const daoLink = /^#dao(?:\/(0x[0-9a-f]{40})(?:\/(\d{1,12}))?)?$/i.exec(location.hash);

@@ -5,6 +5,8 @@ mod market;
 mod moonbyte;
 mod orbitals;
 mod pool;
+mod session;
+mod studio;
 mod transfer;
 
 use axum::{
@@ -145,6 +147,50 @@ pub fn router() -> Router {
             }),
         )
         .route("/api/block", get(block))
+        .route("/api/session", post(session::session))
+        .route("/api/suite", get(studio::config))
+        .route("/api/suite/events", get(studio::events))
+        .route(
+            "/api/suite/{owner}/{grant}/{drop}/{race}",
+            get(studio::snapshot),
+        )
+        .route("/api/forecast/{owner}", get(studio::forecast))
+        .route("/api/relay", post(studio::relay))
+        .route(
+            "/studio.js",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/studio.js"),
+                )
+            }),
+        )
+        .route(
+            "/studio.css",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/css")],
+                    include_str!("../web/studio.css"),
+                )
+            }),
+        )
+        .route(
+            "/ethers.min.js",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "text/javascript")],
+                    include_str!("../web/ethers.min.js"),
+                )
+            }),
+        )
+        .route(
+            "/ethers-LICENSE",
+            get(async || include_str!("../web/ethers-LICENSE")),
+        )
+        .route(
+            "/MoonSuite.sol",
+            get(async || include_str!("../contracts/MoonSuite.sol")),
+        )
         .route("/api/balance/{account}", get(balance))
         .route("/api/history/{account}", get(history::recent))
         .route("/api/dao", post(dao::prepare))
