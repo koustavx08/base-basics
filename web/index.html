@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Base Basics · Testnet wallet</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%230000ff'/%3E%3C/svg%3E">
+  <title>Base Basics · Independent testnet playground</title>
+  <meta name="description" content="An independent practice app for learning smart contracts on Base Sepolia. Explore public activity without connecting a wallet. Test assets only.">
+  <link rel="icon" href="/orbit.svg">
   <link rel="preload" as="font" href="/geist.woff2" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/studio.css">
@@ -38,6 +39,14 @@
   </header>
 
   <main>
+    <details class="safety">
+      <summary>Independent testnet playground <span>Wallet safety</span></summary>
+      <p>Base Basics is a personal learning project unaffiliated with Base, Coinbase or MetaMask. Use a separate test wallet with test assets only. If your wallet warns you, stop and review the warning.</p>
+      <p>Connecting shares your public address. You can <a href="#activity">view Activity</a> without connecting. We never ask for your recovery phrase, password or private key.</p>
+      <p>Check the network, amount, recipient and spending limit before approving. Transactions use Base Sepolia, except for bridge deposits from Ethereum Sepolia. Sign-in and Pocket payments use separate signatures.</p>
+      <a href="/MoonSuite.sol" target="_blank" rel="noopener">Contract source ↗</a>
+      <a href="/api/suite" target="_blank" rel="noopener">Dashboard contracts ↗</a>
+    </details>
     <section class="balance" aria-label="Wallet">
       <div class="balance-label"><span id="balance-title">Wallet balance</span>
         <button id="refresh-balance" hidden aria-label="Refresh balance"><svg><use href="#refresh"/></svg></button>

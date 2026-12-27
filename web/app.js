@@ -13,7 +13,7 @@ let provider;
 window.addEventListener('eip6963:announceProvider', ({ detail }) => {
   if (detail?.provider?.request && detail.info?.name) providers.set(detail.provider, detail.info.name);
 });
-window.dispatchEvent(new Event('eip6963:requestProvider'));
+// Ask extensions to announce themselves only after the user chooses Connect.
 
 async function wallet(method, params) {
   try {

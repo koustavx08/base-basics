@@ -129,6 +129,15 @@ pub fn router() -> Router {
             }),
         )
         .route(
+            "/orbit.svg",
+            get(async || {
+                (
+                    [(CONTENT_TYPE, "image/svg+xml")],
+                    include_str!("../web/orbit.svg"),
+                )
+            }),
+        )
+        .route(
             "/sky.svg",
             get(async || {
                 (
